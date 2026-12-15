@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+
+# Środowisko wirtualne
+.venv/
+
+# Lokalna baza danych
+db.sqlite3
+
+# Pliki z hasłami
+.env
