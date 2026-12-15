@@ -41,7 +41,7 @@ Każdy student widzi tylko własne dane.
 | Baza danych | SQLite | relacyjna baza w jednym pliku, bez instalowania serwera |
 | Frontend | HTML, CSS, Bootstrap, JavaScript (fetch) | zgodnie z wymaganiami przedmiotu |
 | Analiza danych | pandas, scikit-learn | element Data Science |
-| Kontrola wersji | Git + GitHub | |
+| Kontrola wersji | Git + GitHub | wprowadzanie zmian, kontrola projektu |
 
 ## Podział obowiązków
 Projekt realizuję samodzielnie i odpowiadam za wszystkie części: analizę i
