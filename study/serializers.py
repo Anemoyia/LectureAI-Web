@@ -34,3 +34,9 @@ class TaskSerializer(serializers.ModelSerializer):
         if len(value) < 3:
             raise serializers.ValidationError("Tytuł musi mieć co najmniej 3 znaki.")
         return value
+
+    def validate_subject(self, subject):
+        user = self.context["request"].user
+        if subject.owner != user:
+            raise serializers.ValidationError("Nie znaleziono takiego przedmiotu.")
+        return subject
