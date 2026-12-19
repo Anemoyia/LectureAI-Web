@@ -8,6 +8,9 @@ from django.utils import timezone
 from .models import Goal, StudySession, Subject, Task
 from .serializers import GoalSerializer, StudySessionSerializer, SubjectSerializer, TaskSerializer
 
+from datetime import date
+from rest_framework.exceptions import ValidationError
+
 
 @api_view(["GET"])
 @permission_classes([AllowAny])
@@ -34,6 +37,20 @@ class SubjectViewSet(viewsets.ModelViewSet):
         serializer.save(owner=self.request.user)
 
 
+def int_param(params, name):
+    try:
+        return int(params[name])
+    except ValueError:
+        raise ValidationError({name: "Podaj liczbę całkowitą."})
+
+
+def date_param(params, name):
+    try:
+        return date.fromisoformat(params[name])
+    except ValueError:
+        raise ValidationError({name: "Podaj datę w formacie RRRR-MM-DD."})
+
+
 class TaskViewSet(viewsets.ModelViewSet):
     serializer_class = TaskSerializer
 
@@ -42,15 +59,24 @@ class TaskViewSet(viewsets.ModelViewSet):
         params = self.request.query_params
 
         if "subject" in params:
-            tasks = tasks.filter(subject_id=params["subject"])
+            tasks = tasks.filter(subject_id=int_param(params, "subject"))
+
         if "status" in params:
+            if params["status"] not in Task.Status.values:
+                raise ValidationError({"status": "Dozwolone: todo, in_progress, done"})
             tasks = tasks.filter(status=params["status"])
+
         if "priority" in params:
+            if params["priority"] not in Task.Priority.values:
+                raise ValidationError({"priority": "Dozwolone: low, medium, high"})
             tasks = tasks.filter(priority=params["priority"])
+
         if "due_before" in params:
-            tasks = tasks.filter(due_date__date__lte=params["due_before"])
+            tasks = tasks.filter(due_date__date__lte=date_param(params, "due_before"))
+
         if "search" in params:
             tasks = tasks.filter(title__icontains=params["search"])
+
         if params.get("overdue") == "true":
             tasks = tasks.filter(due_date__lt=timezone.now()).exclude(status=Task.Status.DONE)
 
