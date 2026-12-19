@@ -39,3 +39,27 @@ class TaskApiTests(APITestCase):
         self.client.force_authenticate(None)
         response = self.client.get("/api/tasks/")
         self.assertEqual(response.status_code, 403)
+
+
+    def test_done_sets_completed_at(self):
+        task = Task.objects.create(owner=self.user, subject=self.subject, title="Etap 3")
+        response = self.client.patch(f"/api/tasks/{task.id}/", {"status": "done"})
+        self.assertIsNotNone(response.json()["completed_at"])
+
+    def test_summary(self):
+        Task.objects.create(owner=self.user, subject=self.subject, title="Zrobione", status="done")
+        Task.objects.create(owner=self.user, subject=self.subject, title="Do zrobienia")
+        response = self.client.get("/api/tasks/summary/")
+        self.assertEqual(response.json()["done"], 1)
+        self.assertEqual(response.json()["not_done"], 1)
+
+    def test_invalid_filter_returns_400(self):
+        self.assertEqual(self.client.get("/api/tasks/?subject=abc").status_code, 400)
+        self.assertEqual(self.client.get("/api/tasks/?status=xyz").status_code, 400)
+
+    def test_session_must_end_after_start(self):
+        response = self.client.post("/api/study-sessions/", {
+            "started_at": "2026-12-19T17:00:00Z",
+            "ended_at": "2026-12-19T16:00:00Z",
+        })
+        self.assertEqual(response.status_code, 400)
