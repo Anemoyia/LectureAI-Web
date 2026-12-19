@@ -4,9 +4,12 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from .serializers import RegisterSerializer, UserSerializer
+from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
+
+from drf_spectacular.utils import extend_schema
 
 
+@extend_schema(request=RegisterSerializer, responses={201: UserSerializer})
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def register(request):
@@ -16,6 +19,7 @@ def register(request):
     return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
+@extend_schema(request=LoginSerializer, responses={200: UserSerializer})
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def login_view(request):
