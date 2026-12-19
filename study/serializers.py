@@ -40,3 +40,12 @@ class TaskSerializer(serializers.ModelSerializer):
         if subject.owner != user:
             raise serializers.ValidationError("Nie znaleziono takiego przedmiotu.")
         return subject
+
+    def validate(self, data):
+        status = data.get("status")
+        if status == Task.Status.DONE:
+            if self.instance is None or self.instance.status != Task.Status.DONE:
+                data["completed_at"] = timezone.now()
+        elif status is not None:
+            data["completed_at"] = None
+        return data

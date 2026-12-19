@@ -1,4 +1,4 @@
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, action
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework import viewsets
@@ -48,3 +48,19 @@ class TaskViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
+
+    @action(detail=False, methods=["get"])
+    def summary(self, request):
+        tasks = Task.objects.filter(owner=request.user)
+        done = tasks.filter(status=Task.Status.DONE).count()
+        overdue = (
+            tasks.filter(due_date__lt=timezone.now())
+            .exclude(status=Task.Status.DONE)
+            .count()
+        )
+        return Response({
+            "total": tasks.count(),
+            "done": done,
+            "not_done": tasks.count() - done,
+            "overdue": overdue,
+        })
