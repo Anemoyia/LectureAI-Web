@@ -5,14 +5,24 @@ from rest_framework import viewsets
 
 from django.utils import timezone
 
-from .models import Subject, Task
-from .serializers import SubjectSerializer, TaskSerializer
+from .models import Goal, StudySession, Subject, Task
+from .serializers import GoalSerializer, StudySessionSerializer, SubjectSerializer, TaskSerializer
 
 
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def health(request):
     return Response({"status": "ok"})
+
+class OwnedViewSet(viewsets.ModelViewSet):
+    model = None
+
+    def get_queryset(self):
+        return self.model.objects.filter(owner=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
 
 class SubjectViewSet(viewsets.ModelViewSet):
     serializer_class = SubjectSerializer
@@ -64,3 +74,13 @@ class TaskViewSet(viewsets.ModelViewSet):
             "not_done": tasks.count() - done,
             "overdue": overdue,
         })
+
+
+class StudySessionViewSet(OwnedViewSet):
+    model = StudySession
+    serializer_class = StudySessionSerializer
+
+
+class GoalViewSet(OwnedViewSet):
+    model = Goal
+    serializer_class = GoalSerializer
