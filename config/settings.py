@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'study',
     'rest_framework',
     'drf_spectacular',
+    'accounts',
 ]
 
 MIDDLEWARE = [
