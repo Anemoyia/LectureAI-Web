@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from rest_framework import viewsets
 
 from django.utils import timezone
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 
 from .models import Goal, StudySession, Subject, Task
 from .serializers import GoalSerializer, StudySessionSerializer, SubjectSerializer, TaskSerializer
@@ -51,6 +52,18 @@ def date_param(params, name):
         raise ValidationError({name: "Podaj datę w formacie RRRR-MM-DD."})
 
 
+@extend_schema_view(
+    list=extend_schema(
+        parameters=[
+            OpenApiParameter("subject", int, description="id przedmiotu"),
+            OpenApiParameter("status", str, enum=["todo", "in_progress", "done"]),
+            OpenApiParameter("priority", str, enum=["low", "medium", "high"]),
+            OpenApiParameter("due_before", str, description="termin do dnia, np. 2026-12-31"),
+            OpenApiParameter("search", str, description="szukaj w tytule"),
+            OpenApiParameter("overdue", bool, description="tylko przeterminowane"),
+        ]
+    )
+)
 class TaskViewSet(viewsets.ModelViewSet):
     serializer_class = TaskSerializer
 
