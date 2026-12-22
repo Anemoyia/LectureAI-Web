@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+  <h1>Przedmioty</h1>
+  <div id="message" class="alert d-none"></div>
+
+  <form id="subject-form" class="row g-2 mb-4">
+    <input type="hidden" name="id">
+    <div class="col-md-4"><input class="form-control" name="name" placeholder="Nazwa" required></div>
+    <div class="col-md-5"><input class="form-control" name="description" placeholder="Opis"></div>
+    <div class="col-auto"><input class="form-control form-control-color" type="color" name="color" value="#0d6efd"></div>
+    <div class="col-auto"><button class="btn btn-primary">Zapisz</button></div>
+  </form>
+
+  <table class="table bg-white">
+    <thead><tr><th>Nazwa</th><th>Opis</th><th></th></tr></thead>
+    <tbody id="subject-list"></tbody>
+  </table>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/subjects.js' %}"></script>
+{% endblock %}
