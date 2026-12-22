@@ -4,22 +4,37 @@ function getCookie(name) {
 }
  
 async function api(url, method = "GET", body = null) {
-  const response = await fetch(url, {
-    method: method,
-    headers: {
-      "Content-Type": "application/json",
-      "X-CSRFToken": getCookie("csrftoken"),
-    },
-    body: body ? JSON.stringify(body) : null,
-  });
-  const data = response.status === 204 ? null : await response.json();
-  return { ok: response.ok, status: response.status, data: data };
-}
- 
-function errorText(data) {
-  return Object.values(data).flat().join(" ");
+  try {
+    const response = await fetch(url, {
+      method: method,
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": getCookie("csrftoken"),
+      },
+      body: body ? JSON.stringify(body) : null,
+    });
+    const data = response.status === 204 ? null : await response.json();
+    if (response.status === 404) data.detail = "Nie znaleziono.";
+    return { ok: response.ok, status: response.status, data: data };
+  } catch (error) {
+    return { ok: false, status: 0, data: { detail: "Błąd połączenia z serwerem." } };
+  }
 }
 
+const FIELD_NAMES = {
+  username: "Login", password: "Hasło", email: "E-mail", name: "Nazwa",
+  title: "Tytuł", subject: "Przedmiot", due_date: "Termin",
+};
+ 
+function errorText(data) {
+  return Object.entries(data)
+    .map(([field, errors]) => {
+      const text = [errors].flat().join(" ");
+      return FIELD_NAMES[field] ? `${FIELD_NAMES[field]}: ${text}` : text;
+    })
+    .join(" ");
+}
+ 
 async function showUser() {
   const me = await api("/api/auth/me/");
   if (me.ok) {

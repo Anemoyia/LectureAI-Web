@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+  <a href="/tasks/">&larr; Wróć do zadań</a>
+  <div id="message" class="alert d-none mt-3"></div>
+  <div id="detail" class="card mt-3 d-none" data-id="{{ task_id }}">
+    <div class="card-body">
+      <h2 id="title" class="card-title"></h2>
+      <dl id="fields" class="row mb-0"></dl>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/task_detail.js' %}"></script>
+{% endblock %}

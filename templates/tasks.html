@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+  <h1>Zadania</h1>
+  <p id="summary" class="text-muted"></p>
+  <div id="message" class="alert d-none"></div>
+
+  <form id="task-form" class="row g-2 mb-4">
+    <input type="hidden" name="id">
+    <div class="col-md-4"><input class="form-control" name="title" placeholder="Tytuł" required></div>
+    <div class="col-md-3"><select class="form-select" name="subject" required></select></div>
+    <div class="col-md-3"><input class="form-control" type="datetime-local" name="due_date"></div>
+    <div class="col-md-2">
+      <select class="form-select" name="priority">
+        <option value="low">Niski</option>
+        <option value="medium" selected>Średni</option>
+        <option value="high">Wysoki</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select class="form-select" name="status">
+        <option value="todo">Do zrobienia</option>
+        <option value="in_progress">W trakcie</option>
+        <option value="done">Wykonane</option>
+      </select>
+    </div>
+    <div class="col-md-8"><input class="form-control" name="description" placeholder="Opis"></div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">Zapisz</button></div>
+  </form>
+
+  <h5>Filtry</h5>
+  <form id="filter-form" class="row g-2 mb-3">
+    <div class="col-md-3"><input class="form-control" name="search" placeholder="Szukaj w tytule"></div>
+    <div class="col-md-3"><select class="form-select" name="subject"></select></div>
+    <div class="col-md-2">
+      <select class="form-select" name="status">
+        <option value="">Każdy status</option>
+        <option value="todo">Do zrobienia</option>
+        <option value="in_progress">W trakcie</option>
+        <option value="done">Wykonane</option>
+      </select>
+    </div>
+    <div class="col-md-2"><input class="form-control" type="date" name="due_before" title="Termin do dnia"></div>
+    <div class="col-md-2 form-check mt-3">
+      <input class="form-check-input" type="checkbox" name="overdue" value="true" id="overdue">
+      <label class="form-check-label" for="overdue">Po terminie</label>
+    </div>
+  </form>
+
+  <table class="table bg-white">
+    <thead><tr><th>Tytuł</th><th>Przedmiot</th><th>Termin</th><th>Priorytet</th><th>Status</th><th></th></tr></thead>
+    <tbody id="task-list"></tbody>
+  </table>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/tasks.js' %}"></script>
+{% endblock %}
