@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+  <div id="message" class="alert d-none"></div>
+  <div class="row g-4">
+    <div class="col-md-6">
+      <h2>Logowanie</h2>
+      <form id="login-form">
+        <input class="form-control mb-2" name="username" placeholder="Login" required>
+        <input class="form-control mb-2" name="password" type="password" placeholder="Hasło" required>
+        <button class="btn btn-primary">Zaloguj</button>
+      </form>
+    </div>
+    <div class="col-md-6">
+      <h2>Rejestracja</h2>
+      <form id="register-form">
+        <input class="form-control mb-2" name="username" placeholder="Login" required>
+        <input class="form-control mb-2" name="email" type="email" placeholder="E-mail">
+        <input class="form-control mb-2" name="password" type="password" placeholder="Hasło (min. 8 znaków)" required>
+        <button class="btn btn-success">Załóż konto</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/login.js' %}"></script>
+{% endblock %}

@@ -145,3 +145,5 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "API aplikacji do organizacji nauki i zarządzania zadaniami.",
     "VERSION": "0.1.0",
 }
+
+STATICFILES_DIRS = [BASE_DIR / "static"]
