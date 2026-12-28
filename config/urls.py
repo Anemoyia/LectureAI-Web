@@ -35,4 +35,5 @@ urlpatterns = [
     path("goals/", TemplateView.as_view(template_name="goals.html")),
     path("calendar/", TemplateView.as_view(template_name="calendar.html")),
     path("dashboard/", TemplateView.as_view(template_name="dashboard.html")),
+    path("analytics/", TemplateView.as_view(template_name="analytics.html")),
 ]

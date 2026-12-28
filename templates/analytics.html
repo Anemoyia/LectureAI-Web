@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+  <h1>Analizy</h1>
+  <div id="message" class="alert d-none"></div>
+
+  <div class="card mb-4"><div class="card-body">
+    <h5>Ile zajmie nowe zadanie?</h5>
+    <form id="estimate-form" class="row g-2">
+      <div class="col-md-4"><select class="form-select" name="subject" required></select></div>
+      <div class="col-md-2">
+        <select class="form-select" name="priority">
+          <option value="low">Niski</option><option value="medium" selected>Średni</option><option value="high">Wysoki</option>
+        </select>
+      </div>
+      <div class="col-md-4"><input class="form-control" name="description" placeholder="Opis zadania"></div>
+      <div class="col-md-2"><button class="btn btn-primary w-100">Oszacuj</button></div>
+    </form>
+    <p id="estimate-result" class="h5 mt-3"></p>
+    <p id="estimate-details" class="text-muted mb-0"></p>
+  </div></div>
+
+  <div class="card mb-4"><div class="card-body">
+    <h5>Kiedy uczysz się najlepiej?</h5>
+    <p id="best" class="lead"></p>
+    <div class="row">
+      <div class="col-md-7"><canvas id="weekday-chart"></canvas></div>
+      <div class="col-md-5"><canvas id="daypart-chart"></canvas></div>
+    </div>
+    <p class="text-muted mb-0">Najlepszy dzień i pora to te z największą łączną liczbą minut nauki.</p>
+  </div></div>
+
+  <div class="card"><div class="card-body">
+    <h5>Produktywność: wykonane zadania na godzinę nauki</h5>
+    <canvas id="weeks-chart" height="90"></canvas>
+    <table class="table mt-3">
+      <thead><tr><th>Przedmiot</th><th>Godziny</th><th>Wykonane</th><th>Zadań na godzinę</th></tr></thead>
+      <tbody id="subjects"></tbody>
+    </table>
+    <p class="text-muted mb-0">Wyższy wynik to więcej ukończonych zadań w tym samym czasie. Trudne przedmioty mogą mieć niższy wynik i to nie musi oznaczać gorszej nauki.</p>
+  </div></div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <script src="{% static 'js/analytics.js' %}"></script>
+{% endblock %}
