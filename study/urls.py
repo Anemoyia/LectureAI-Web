@@ -12,5 +12,7 @@ router.register("goals", views.GoalViewSet, basename="goal")
 urlpatterns = [
     path("health/", views.health),
     path("calendar/", views.calendar),
+    path("dashboard/", views.dashboard),
+    path("reports/progress/", views.progress_report),
     *router.urls,
 ]

@@ -174,3 +174,68 @@ def calendar(request):
         due_date__date__lte=date_param(request.query_params, "end"),
     ).order_by("due_date")
     return Response(TaskSerializer(tasks, many=True, context={"request": request}).data)
+
+
+def study_minutes(user, start, end):
+    """Sesje nauki użytkownika od dnia start do end (włącznie)."""
+    return StudySession.objects.filter(
+        owner=user, started_at__date__gte=start, started_at__date__lte=end
+    )
+
+
+@api_view(["GET"])
+def dashboard(request):
+    today = timezone.localdate()
+    days = [today - timedelta(days=i) for i in range(13, -1, -1)]  # ostatnie 14 dni
+
+    minutes = {day: 0 for day in days}
+    by_subject = {}
+    for session in study_minutes(request.user, days[0], today).select_related("subject"):
+        minutes[timezone.localtime(session.started_at).date()] += session.duration_minutes
+        name = session.subject.name if session.subject else "Bez przedmiotu"
+        by_subject[name] = by_subject.get(name, 0) + session.duration_minutes
+
+    done = {day: 0 for day in days}
+    for task in Task.objects.filter(owner=request.user, completed_at__date__gte=days[0]):
+        day = timezone.localtime(task.completed_at).date()
+        if day in done:
+            done[day] += 1
+
+    return Response({
+        "days": days,
+        "minutes": [minutes[day] for day in days],
+        "tasks_done": [done[day] for day in days],
+        "subjects": list(by_subject.keys()),
+        "subject_minutes": list(by_subject.values()),
+    })
+
+
+@extend_schema(parameters=[OpenApiParameter("period", str, enum=["week", "month"])])
+@api_view(["GET"])
+def progress_report(request):
+    period = request.query_params.get("period", "week")
+    if period not in ("week", "month"):
+        raise ValidationError({"period": "Dozwolone: week, month"})
+    length = 7 if period == "week" else 30
+    today = timezone.localdate()
+    start = today - timedelta(days=length - 1)
+    previous_start = start - timedelta(days=length)
+    previous_end = start - timedelta(days=1)
+
+    def summary(first, last):
+        sessions = list(study_minutes(request.user, first, last))
+        tasks = Task.objects.filter(
+            owner=request.user, completed_at__date__gte=first, completed_at__date__lte=last
+        )
+        return {
+            "minutes": sum(s.duration_minutes for s in sessions),
+            "sessions": len(sessions),
+            "tasks_done": tasks.count(),
+        }
+
+    return Response({
+        "from": start,
+        "to": today,
+        "current": summary(start, today),
+        "previous": summary(previous_start, previous_end),
+    })
