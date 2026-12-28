@@ -9,7 +9,7 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema
 from .models import Goal, StudySession, Subject, Task
 from .serializers import GoalSerializer, StudySessionSerializer, SubjectSerializer, TaskSerializer
 
-from datetime import date
+from datetime import date, timedelta
 from rest_framework.exceptions import ValidationError
 
 
@@ -123,3 +123,35 @@ class StudySessionViewSet(OwnedViewSet):
 class GoalViewSet(OwnedViewSet):
     model = Goal
     serializer_class = GoalSerializer
+
+    @action(detail=True, methods=["get"])
+    def progress(self, request, pk=None):
+        goal = self.get_object()
+        start = goal.start_date
+        if goal.period == Goal.Period.WEEKLY:
+            end = start + timedelta(days=7)
+        else:
+            year, month = divmod(start.month, 12)
+            end = date(start.year + year, month + 1, min(start.day, 28))
+
+        if goal.goal_type == Goal.GoalType.STUDY_MINUTES:
+            sessions = StudySession.objects.filter(
+                owner=request.user, started_at__date__gte=start, started_at__date__lt=end
+            )
+            if goal.subject:
+                sessions = sessions.filter(subject=goal.subject)
+            done = sum(session.duration_minutes for session in sessions)
+        else:
+            tasks = Task.objects.filter(
+                owner=request.user, completed_at__date__gte=start, completed_at__date__lt=end
+            )
+            if goal.subject:
+                tasks = tasks.filter(subject=goal.subject)
+            done = tasks.count()
+
+        return Response({
+            "done": done,
+            "target": goal.target_value,
+            "percent": min(100, round(done * 100 / goal.target_value)),
+            "last_day": end - timedelta(days=1),
+        })

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+  <h1>Cele</h1>
+  <div id="message" class="alert d-none"></div>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <h5 class="card-title">Nowy cel</h5>
+      <form id="goal-form" class="row g-2">
+        <div class="col-md-4"><label class="form-label">Nazwa</label><input class="form-control" name="title" placeholder="np. Matma przed kolokwium" required></div>
+        <div class="col-md-4"><label class="form-label">Co liczymy</label>
+          <select class="form-select" name="goal_type">
+            <option value="study_minutes">Godziny nauki</option>
+            <option value="tasks_done">Wykonane zadania</option>
+          </select>
+        </div>
+        <div class="col-md-4"><label class="form-label" id="target-label">Ile godzin</label><input class="form-control" type="number" name="target_value" min="1" step="1" required></div>
+        <div class="col-md-4"><label class="form-label">Okres</label>
+          <select class="form-select" name="period">
+            <option value="weekly">Tydzień (7 dni)</option>
+            <option value="monthly">Miesiąc</option>
+          </select>
+        </div>
+        <div class="col-md-4"><label class="form-label">Od dnia</label><input class="form-control" type="date" name="start_date" required></div>
+        <div class="col-md-4"><label class="form-label">Przedmiot</label><select class="form-select" name="subject"></select></div>
+        <div class="col-12"><button class="btn btn-primary">Dodaj cel</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="goal-list"></div>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/goals.js' %}"></script>
+{% endblock %}
