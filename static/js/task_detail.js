@@ -1,5 +1,12 @@
 const card = document.getElementById("detail");
 const message = document.getElementById("message");
+
+const month = new URLSearchParams(location.search).get("month");
+if (month) {
+  const back = document.getElementById("back");
+  back.href = "/calendar/?month=" + month;
+  back.textContent = "← Wróć do kalendarza";
+}
  
 const PRIORITY = { low: "Niski", medium: "Średni", high: "Wysoki" };
 const STATUS = { todo: "Do zrobienia", in_progress: "W trakcie", done: "Wykonane" };
@@ -42,4 +49,3 @@ async function loadTask() {
 }
  
 loadTask();
- 

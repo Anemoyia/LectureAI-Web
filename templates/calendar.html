@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+  <div class="d-flex align-items-center gap-3 mb-3">
+    <button id="prev" class="btn btn-outline-primary">&larr; Poprzedni</button>
+    <h1 id="month" class="h3 mb-0"></h1>
+    <button id="next" class="btn btn-outline-primary">Następny &rarr;</button>
+  </div>
+  <div id="message" class="alert d-none"></div>
+  <table class="table table-bordered bg-white" style="table-layout: fixed">
+    <thead><tr><th>Pon</th><th>Wt</th><th>Śr</th><th>Czw</th><th>Pt</th><th>Sob</th><th>Ndz</th></tr></thead>
+    <tbody id="days"></tbody>
+  </table>
+  <p class="text-muted">Czerwone: po terminie. Zielone: wykonane. Kliknij zadanie, aby zobaczyć szczegóły.</p>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/calendar.js' %}"></script>
+{% endblock %}

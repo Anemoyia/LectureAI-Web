@@ -155,3 +155,22 @@ class GoalViewSet(OwnedViewSet):
             "percent": min(100, round(done * 100 / goal.target_value)),
             "last_day": end - timedelta(days=1),
         })
+
+
+@extend_schema(
+    parameters=[
+        OpenApiParameter("start", str, required=True, description="RRRR-MM-DD"),
+        OpenApiParameter("end", str, required=True, description="RRRR-MM-DD"),
+    ]
+)
+@api_view(["GET"])
+def calendar(request):
+    for name in ("start", "end"):
+        if name not in request.query_params:
+            raise ValidationError({name: "Ten parametr jest wymagany."})
+    tasks = Task.objects.filter(
+        owner=request.user,
+        due_date__date__gte=date_param(request.query_params, "start"),
+        due_date__date__lte=date_param(request.query_params, "end"),
+    ).order_by("due_date")
+    return Response(TaskSerializer(tasks, many=True, context={"request": request}).data)

@@ -11,5 +11,6 @@ router.register("goals", views.GoalViewSet, basename="goal")
 
 urlpatterns = [
     path("health/", views.health),
+    path("calendar/", views.calendar),
     *router.urls,
 ]
