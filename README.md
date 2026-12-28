@@ -21,7 +21,7 @@ Pomaga studentowi planować naukę, pilnować terminów i śledzić postępy.
 | 1 | Analiza wymagań i projekt aplikacji | gotowy | [opis](docs/etap1/opis_projektu.md), [schemat bazy](docs/etap1/schemat_bazy.md), [plan endpointów](docs/etap1/endpointy.md) |
 | 2 | Backend i baza danych | gotowy | [działające endpointy API](docs/etap2/endpointy.md) |
 | 3 | Podstawowe funkcjonalności | gotowy | kod w `study/` i `accounts/`, testy |
-| 4 | Frontend i integracja | w trakcie | |
+| 4 | Frontend i integracja | gotowy | [opis frontendu](docs/etap4/frontend.md) |
 | 5 | Rozszerzenia, dashboard, Data Science | planowany | |
 | 6 | Poprawki i prezentacja | planowany | |
 
