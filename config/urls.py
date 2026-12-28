@@ -31,4 +31,5 @@ urlpatterns = [
     path("subjects/", TemplateView.as_view(template_name="subjects.html")),
     path("tasks/", TemplateView.as_view(template_name="tasks.html")),
     path("tasks/<int:task_id>/", TemplateView.as_view(template_name="task_detail.html")),
+    path("sessions/", TemplateView.as_view(template_name="sessions.html")),
 ]

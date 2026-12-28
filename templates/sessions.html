@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+  <h1>Czas nauki</h1>
+  <p id="total" class="text-muted"></p>
+  <div id="message" class="alert d-none"></div>
+
+  <div class="card mb-3">
+    <div class="card-body">
+      <h5 class="card-title">Stoper</h5>
+      <div class="row g-2 mb-2">
+        <div class="col-md-4"><select class="form-select" id="timer-subject"></select></div>
+        <div class="col-md-4"><select class="form-select" id="timer-task"></select></div>
+      </div>
+      <p id="timer-info" class="mb-2">Stoper nie jest włączony.</p>
+      <div id="timer-clock" class="display-5 mb-2">00:00:00</div>
+      <button id="timer-start" type="button" class="btn btn-success">Start nauki</button>
+      <button id="timer-stop" type="button" class="btn btn-danger d-none">Zakończ i zapisz</button>
+      <button id="timer-cancel" type="button" class="btn btn-link d-none">Anuluj</button>
+    </div>
+  </div>
+
+  <details id="manual" class="mb-4">
+    <summary class="mb-2">Dodaj ręcznie (gdy nie włączyłeś stopera)</summary>
+    <form id="session-form" class="row g-2">
+      <input type="hidden" name="id">
+      <div class="col-md-3"><select class="form-select" name="subject"></select></div>
+      <div class="col-md-3"><select class="form-select" name="task"></select></div>
+      <div class="col-md-3"><label class="form-label">Początek</label><input class="form-control" type="datetime-local" name="started_at" required></div>
+      <div class="col-md-3"><label class="form-label">Koniec</label><input class="form-control" type="datetime-local" name="ended_at" required></div>
+      <div class="col-md-10"><input class="form-control" name="notes" placeholder="Notatki"></div>
+      <div class="col-md-2"><button class="btn btn-primary w-100">Zapisz</button></div>
+    </form>
+  </details>
+
+  <table class="table bg-white">
+    <thead><tr><th>Początek</th><th>Minuty</th><th>Przedmiot</th><th>Zadanie</th><th>Notatki</th><th></th></tr></thead>
+    <tbody id="session-list"></tbody>
+  </table>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'js/sessions.js' %}"></script>
+{% endblock %}
