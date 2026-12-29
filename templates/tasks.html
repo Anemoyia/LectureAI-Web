@@ -6,56 +6,107 @@
   <p>Wszystko, co masz do zrobienia. Termin sprawi, że zadanie pojawi się w <a href="/calendar/">kalendarzu</a>.
     Gdy skończysz, ustaw status „Wykonane”: zadanie zaliczy się do <a href="/goals/">celów</a> i statystyk.</p>
   <p id="summary" class="text-muted"></p>
-  <div id="message" class="alert d-none"></div>
+  <div id="no-subjects" class="alert alert-info d-none">
+    Zadanie musi mieć przedmiot. <a href="/subjects/" class="alert-link">Najpierw dodaj przedmiot</a>.
+  </div>
 
-  <form id="task-form" class="row g-2 mb-4">
-    <input type="hidden" name="id">
-    <div class="col-md-4"><input class="form-control" name="title" placeholder="Tytuł" required></div>
-    <div class="col-md-3"><select class="form-select" name="subject" required></select></div>
-    <div class="col-md-3"><input class="form-control" type="datetime-local" name="due_date"></div>
-    <div class="col-md-2">
-      <select class="form-select" name="priority">
-        <option value="low">Niski</option>
-        <option value="medium" selected>Średni</option>
-        <option value="high">Wysoki</option>
-      </select>
+  <div class="card mb-4">
+    <div class="card-body">
+      <h2 class="h5 card-title" id="form-title">Nowe zadanie</h2>
+      <form id="task-form" class="row g-2">
+        <div class="col-md-6">
+          <label class="form-label" for="title">Tytuł</label>
+          <input class="form-control" id="title" name="title" minlength="3" maxlength="200" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="subject">Przedmiot</label>
+          <select class="form-select" id="subject" name="subject" required></select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="due-date">Termin</label>
+          <input class="form-control" id="due-date" type="datetime-local" name="due_date">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="priority">Priorytet</label>
+          <select class="form-select" id="priority" name="priority">
+            <option value="low">Niski</option>
+            <option value="medium" selected>Średni</option>
+            <option value="high">Wysoki</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="status">Status</label>
+          <select class="form-select" id="status" name="status">
+            <option value="todo">Do zrobienia</option>
+            <option value="in_progress">W trakcie</option>
+            <option value="done">Wykonane</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="estimated-minutes">Ile to zajmie? (min)</label>
+          <input class="form-control" id="estimated-minutes" type="number" name="estimated_minutes" min="1" step="1" placeholder="np. 90">
+        </div>
+        <div class="col-12">
+          <label class="form-label" for="description">Opis (nieobowiązkowy)</label>
+          <input class="form-control" id="description" name="description">
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-primary">Dodaj zadanie</button>
+          <button type="button" class="btn btn-link cancel-edit d-none">Anuluj edycję</button>
+        </div>
+      </form>
     </div>
-    <div class="col-md-2">
-      <select class="form-select" name="status">
-        <option value="todo">Do zrobienia</option>
-        <option value="in_progress">W trakcie</option>
-        <option value="done">Wykonane</option>
-      </select>
-    </div>
-    <div class="col-md-8"><input class="form-control" name="description" placeholder="Opis"></div>
-    <div class="col-md-2"><button class="btn btn-primary w-100">Zapisz</button></div>
-  </form>
+  </div>
 
-  <h5>Filtry</h5>
+  <h2 class="h5">Filtry</h2>
   <form id="filter-form" class="row g-2 mb-3">
-    <div class="col-md-3"><input class="form-control" name="search" placeholder="Szukaj w tytule"></div>
-    <div class="col-md-3"><select class="form-select" name="subject"></select></div>
-    <div class="col-md-2">
-      <select class="form-select" name="status">
-        <option value="">Każdy status</option>
+    <div class="col-md-4">
+      <label class="form-label" for="filter-search">Szukaj w tytule</label>
+      <input class="form-control" id="filter-search" name="search">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="filter-subject">Przedmiot</label>
+      <select class="form-select" id="filter-subject" name="subject"></select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="filter-status">Status</label>
+      <select class="form-select" id="filter-status" name="status">
+        <option value="">Każdy</option>
         <option value="todo">Do zrobienia</option>
         <option value="in_progress">W trakcie</option>
         <option value="done">Wykonane</option>
       </select>
     </div>
-    <div class="col-md-2"><input class="form-control" type="date" name="due_before" title="Termin do dnia"></div>
-    <div class="col-md-2 form-check mt-3">
-      <input class="form-check-input" type="checkbox" name="overdue" value="true" id="overdue">
-      <label class="form-check-label" for="overdue">Po terminie</label>
+    <div class="col-md-4">
+      <label class="form-label" for="filter-priority">Priorytet</label>
+      <select class="form-select" id="filter-priority" name="priority">
+        <option value="">Każdy</option>
+        <option value="high">Wysoki</option>
+        <option value="medium">Średni</option>
+        <option value="low">Niski</option>
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="filter-due">Termin najpóźniej</label>
+      <input class="form-control" id="filter-due" type="date" name="due_before">
+    </div>
+    <div class="col-md-4 d-flex align-items-end justify-content-between">
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" name="overdue" value="true" id="overdue">
+        <label class="form-check-label" for="overdue">Tylko po terminie</label>
+      </div>
+      <button type="reset" class="btn btn-outline-secondary">Wyczyść filtry</button>
     </div>
   </form>
 
-  <table class="table bg-white">
-    <thead><tr><th>Tytuł</th><th>Przedmiot</th><th>Termin</th><th>Priorytet</th><th>Status</th><th></th></tr></thead>
-    <tbody id="task-list"></tbody>
-  </table>
+  <div class="table-responsive">
+    <table class="table bg-white align-middle">
+      <thead><tr><th>Tytuł</th><th>Przedmiot</th><th>Termin</th><th>Priorytet</th><th>Status</th><th></th></tr></thead>
+      <tbody id="task-list"></tbody>
+    </table>
+  </div>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/tasks.js' %}"></script>
+  <script src="{% static 'js/tasks.js' %}?v=3"></script>
 {% endblock %}

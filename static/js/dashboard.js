@@ -1,29 +1,16 @@
-const message = document.getElementById("message");
 const period = document.getElementById("period");
-
-function showError(data) {
-  message.textContent = errorText(data);
-  message.className = "alert alert-danger";
-}
 
 function compare(label, now, before) {
   const difference = now - before;
   const sign = difference > 0 ? "+" : "";
-  const item = document.createElement("li");
-  item.textContent = `${label}: ${now} (poprzednio ${before}, ${sign}${difference})`;
-  return item;
+  return element("li", "", `${label}: ${now} (poprzednio ${before}, ${sign}${difference})`);
 }
 
 async function loadReport() {
   const result = await api(`/api/reports/progress/?period=${period.value}`);
-  if (!result.ok) {
-    if (result.status === 403) window.location.href = "/login/";
-    showError(result.data);
-    return;
-  }
+  if (!result.ok) return showError(result);
   const { from, to, current, previous } = result.data;
-  const day = (value) => new Date(value).toLocaleDateString("pl-PL");
-  document.getElementById("report-range").textContent = `Od ${day(from)} do ${day(to)}`;
+  document.getElementById("report-range").textContent = `Od ${formatDay(from)} do ${formatDay(to)}`;
   document.getElementById("report").replaceChildren(
     compare("Minuty nauki", current.minutes, previous.minutes),
     compare("Sesje nauki", current.sessions, previous.sessions),
@@ -43,9 +30,9 @@ function chart(id, type, labels, values, label) {
 
 async function loadCharts() {
   const result = await api("/api/dashboard/");
-  if (!result.ok) return;
+  if (!result.ok) return showError(result);
   const data = result.data;
-  const labels = data.days.map((d) => d.slice(8) + "." + d.slice(5, 7));
+  const labels = data.days.map((day) => formatDay(day).slice(0, 5));
   chart("minutes-chart", "bar", labels, data.minutes, "Minuty");
   chart("tasks-chart", "bar", labels, data.tasks_done, "Zadania");
   if (data.subjects.length) {

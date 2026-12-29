@@ -1,30 +1,38 @@
 const days = document.getElementById("days");
-const message = document.getElementById("message");
-
-const wanted = new URLSearchParams(location.search).get("month");
-let shown = wanted ? new Date(wanted + "-01T00:00") : new Date();
-shown.setDate(1);
 
 function isoDay(date) {
   const two = (n) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
 }
 
+function startMonth() {
+  const wanted = new URLSearchParams(location.search).get("month") ?? "";
+  if (/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(wanted)) return new Date(wanted + "-01T00:00");
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), 1);
+}
+
+let shown = startMonth();
+
+function taskLink(task, month) {
+  const color = task.status === "done" ? "success" : task.is_overdue ? "danger" : "primary";
+  const link = element("a", `badge bg-${color} d-block text-start text-truncate mt-1 text-decoration-none`, task.title);
+  link.href = `/tasks/${task.id}/?month=${month}`;
+  link.title = task.title;
+  return link;
+}
+
 async function draw() {
-  const year = shown.getFullYear();
-  const month = shown.getMonth();
-  const first = new Date(year, month, 1);
-  const last = new Date(year, month + 1, 0);
+  const first = shown;
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+  const month = isoDay(first).slice(0, 7);
   document.getElementById("month").textContent =
     first.toLocaleDateString("pl-PL", { month: "long", year: "numeric" });
+  history.replaceState(null, "", "?month=" + month);
 
   const result = await api(`/api/calendar/?start=${isoDay(first)}&end=${isoDay(last)}`);
-  if (!result.ok) {
-    if (result.status === 403) window.location.href = "/login/";
-    message.textContent = errorText(result.data);
-    message.className = "alert alert-danger";
-    return;
-  }
+  if (first !== shown) return;
+  if (!result.ok) return showError(result);
 
   days.replaceChildren();
   let row = days.insertRow();
@@ -32,34 +40,23 @@ async function draw() {
 
   for (let day = 1; day <= last.getDate(); day++) {
     if (row.cells.length === 7) row = days.insertRow();
+    const date = isoDay(new Date(first.getFullYear(), first.getMonth(), day));
     const cell = row.insertCell();
     cell.style.height = "90px";
-    const date = isoDay(new Date(year, month, day));
-    const number = document.createElement("div");
-    number.textContent = day;
-    if (date === isoDay(new Date())) number.className = "badge bg-primary";
-    cell.append(number);
-
+    cell.append(element("div", date === today() ? "badge bg-dark" : "", day));
     for (const task of result.data.filter((t) => isoDay(new Date(t.due_date)) === date)) {
-      const link = document.createElement("a");
-      const color = task.status === "done" ? "success" : task.is_overdue ? "danger" : "primary";
-      link.className = `badge bg-${color} d-block text-start text-truncate mt-1 text-decoration-none`;
-      link.href = `/tasks/${task.id}/?month=${date.slice(0, 7)}`;
-      link.textContent = task.title;
-      link.title = task.title;
-      cell.append(link);
+      cell.append(taskLink(task, month));
     }
   }
   while (row.cells.length < 7) row.insertCell();
 }
 
-document.getElementById("prev").addEventListener("click", () => {
-  shown.setMonth(shown.getMonth() - 1);
+function move(months) {
+  shown = new Date(shown.getFullYear(), shown.getMonth() + months, 1);
   draw();
-});
-document.getElementById("next").addEventListener("click", () => {
-  shown.setMonth(shown.getMonth() + 1);
-  draw();
-});
+}
+
+document.getElementById("prev").addEventListener("click", () => move(-1));
+document.getElementById("next").addEventListener("click", () => move(1));
 
 draw();

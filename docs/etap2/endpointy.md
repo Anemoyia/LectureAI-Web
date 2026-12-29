@@ -28,8 +28,9 @@ Interaktywna dokumentacja: `/api/docs/` (Swagger UI), schemat OpenAPI: `/api/sch
 | GET / PUT / PATCH / DELETE | /api/goals/{id}/ | szczegóły, edycja, usunięcie | ✅ Swagger |
 
 Filtry `GET /api/tasks/`: `subject`, `status`, `priority`, `due_before`, `search`, `overdue`.
+Filtr `GET /api/study-sessions/`: `task` (sesje jednego zadania).
 
-Testy automatyczne: `python manage.py test` (11 testów, wszystkie przechodzą).
+Testy automatyczne: `python manage.py test`.
 
 ## Przykładowe żądania i odpowiedzi
 
@@ -97,8 +98,13 @@ Odpowiedź `201 Created` (fragment): `"duration_minutes": 90`
 | tytuł krótszy niż 3 znaki | 400 | `{"title": ["Tytuł musi mieć co najmniej 3 znaki."]}` |
 | niedozwolony priorytet | 400 | `{"priority": ["\"bardzo\" nie jest poprawnym wyborem."]}` |
 | koniec sesji przed początkiem | 400 | `{"ended_at": ["Koniec musi być później niż początek."]}` |
+| sesja krótsza niż minuta | 400 | `{"ended_at": ["Sesja musi trwać co najmniej minutę."]}` |
+| sesja z zadaniem z innego przedmiotu | 400 | `{"task": ["To zadanie należy do innego przedmiotu."]}` |
+| powtórzona nazwa przedmiotu | 400 | `{"name": ["Masz już przedmiot o tej nazwie."]}` |
+| kolor inny niż #RRGGBB | 400 | `{"color": ["Podaj kolor w formacie #RRGGBB."]}` |
 | błędny filtr `?subject=abc` | 400 | `{"subject": "Podaj liczbę całkowitą."}` |
 | za słabe hasło | 400 | lista powodów z walidatorów Django |
+| zły login lub hasło | 401 | `{"detail": "Nieprawidłowy login lub hasło."}` |
 | brak logowania | 403 | `{"detail": "Nie podano danych uwierzytelniających."}` |
-| cudzy lub nieistniejący rekord | 404 | `{"detail": "Nie znaleziono."}` |
+| cudzy lub nieistniejący rekord | 404 | `{"detail": "Żaden Task nie pasuje do zapytania"}` |
 | zła metoda, np. GET na /register/ | 405 | `{"detail": "Niedozwolona metoda \"GET\"."}` |

@@ -142,8 +142,16 @@ REST_FRAMEWORK = {
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "SmartStudy API",
-    "DESCRIPTION": "API aplikacji do organizacji nauki i zarządzania zadaniami.",
-    "VERSION": "0.1.0",
+    "DESCRIPTION": (
+        "API aplikacji do organizacji nauki i zarządzania zadaniami. "
+        "Większość zapytań wymaga zalogowania: zaloguj się na stronie aplikacji "
+        "albo przez `POST /api/auth/login/`.\n\n"
+        "**Kody błędów:** 400 błędne dane, 401 zły login lub hasło, "
+        "403 brak zalogowania, 404 nie znaleziono."
+    ),
+    "VERSION": "1.0.0",
 }
+
+LOGIN_URL = "/login/"
 
 STATICFILES_DIRS = [BASE_DIR / "static"]

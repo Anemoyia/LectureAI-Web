@@ -1,17 +1,29 @@
+from datetime import timedelta
+
 from django.utils import timezone
 from rest_framework import serializers
 
 from .models import Goal, StudySession, Subject, Task
+
 
 def ensure_owned(serializer, obj):
     if obj is not None and obj.owner != serializer.context["request"].user:
         raise serializers.ValidationError("Nie znaleziono takiego obiektu.")
     return obj
 
+
 class SubjectSerializer(serializers.ModelSerializer):
     class Meta:
         model = Subject
         fields = ["id", "name", "description", "color", "created_at"]
+
+    def validate_name(self, name):
+        same_name = Subject.objects.filter(owner=self.context["request"].user, name=name)
+        if self.instance:
+            same_name = same_name.exclude(id=self.instance.id)
+        if same_name.exists():
+            raise serializers.ValidationError("Masz już przedmiot o tej nazwie.")
+        return name
 
 
 class TaskSerializer(serializers.ModelSerializer):
@@ -40,19 +52,14 @@ class TaskSerializer(serializers.ModelSerializer):
         return value
 
     def validate_subject(self, subject):
-        user = self.context["request"].user
-        if subject.owner != user:
-            raise serializers.ValidationError("Nie znaleziono takiego przedmiotu.")
-        return subject
+        return ensure_owned(self, subject)
 
-    def validate(self, data):
-        status = data.get("status")
-        if status == Task.Status.DONE:
-            if self.instance is None or self.instance.status != Task.Status.DONE:
-                data["completed_at"] = timezone.now()
-        elif status is not None:
-            data["completed_at"] = None
-        return data
+    def update(self, task, data):
+        """Gdy zadanie zmienia przedmiot, jego sesje nauki przechodzą razem z nim."""
+        task = super().update(task, data)
+        if "subject" in data:
+            task.study_sessions.update(subject=task.subject)
+        return task
 
 
 class StudySessionSerializer(serializers.ModelSerializer):
@@ -69,10 +76,20 @@ class StudySessionSerializer(serializers.ModelSerializer):
         return ensure_owned(self, task)
 
     def validate(self, data):
-        start = data.get("started_at", getattr(self.instance, "started_at", None))
-        end = data.get("ended_at", getattr(self.instance, "ended_at", None))
-        if start and end and end <= start:
+        def current(field):
+            return data.get(field, getattr(self.instance, field, None))
+
+        length = current("ended_at") - current("started_at")
+        if length <= timedelta(0):
             raise serializers.ValidationError({"ended_at": "Koniec musi być później niż początek."})
+        if length < timedelta(minutes=1):
+            raise serializers.ValidationError({"ended_at": "Sesja musi trwać co najmniej minutę."})
+
+        task = current("task")
+        if task:
+            if data.get("subject") not in (None, task.subject):
+                raise serializers.ValidationError({"task": "To zadanie należy do innego przedmiotu."})
+            data["subject"] = task.subject
         return data
 
 
@@ -83,8 +100,3 @@ class GoalSerializer(serializers.ModelSerializer):
 
     def validate_subject(self, subject):
         return ensure_owned(self, subject)
-
-    def validate_target_value(self, value):
-        if value < 1:
-            raise serializers.ValidationError("Wartość celu musi być większa od zera.")
-        return value

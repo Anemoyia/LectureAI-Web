@@ -5,22 +5,25 @@ i szacowanie czasu nowego zadania. Wszystko liczone z danych zalogowanego użytk
 import pandas as pd
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
-from rest_framework import serializers
 from rest_framework.decorators import api_view
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from sklearn.compose import ColumnTransformer
 from sklearn.linear_model import Ridge
 from sklearn.model_selection import KFold, cross_val_predict
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from .models import StudySession, Subject, Task
+from .schemas import BestTimesSerializer, EstimateResultSerializer, EstimateSerializer, ProductivitySerializer
 
 WEEKDAYS = ["Pon", "Wt", "Śr", "Czw", "Pt", "Sob", "Ndz"]
 DAY_PARTS = ["Rano (5-12)", "Popołudnie (12-17)", "Wieczór (17-22)", "Noc (22-5)"]
 PRIORITY = {"low": 0, "medium": 1, "high": 2}
 FEATURES = ["subject", "priority", "description_length"]
 MIN_TASKS_FOR_MODEL = 10
+MIN_SESSIONS_FOR_BEST_TIMES = 5
+NO_SUBJECT = "Bez przedmiotu"
 
 
 def day_part(hour):
@@ -34,16 +37,18 @@ def day_part(hour):
 
 
 def sessions_frame(user):
-    """Sesje nauki użytkownika jako tabela pandas (czas lokalny)."""
+    """Sesje nauki użytkownika jako tabela pandas (czas lokalny), bez sesji krótszych niż minuta."""
     rows = []
     for s in StudySession.objects.filter(owner=user).select_related("subject"):
+        if s.duration_minutes < 1:
+            continue
         start = timezone.localtime(s.started_at)
         rows.append({
             "date": pd.Timestamp(start.date()),
             "weekday": WEEKDAYS[start.weekday()],
             "day_part": day_part(start.hour),
             "minutes": s.duration_minutes,
-            "subject": s.subject.name if s.subject else "Bez przedmiotu",
+            "subject": s.subject.name if s.subject else NO_SUBJECT,
             "task_id": s.task_id,
         })
     columns = ["date", "weekday", "day_part", "minutes", "subject", "task_id"]
@@ -72,13 +77,14 @@ def done_tasks_frame(user):
 
 
 def per_hour(tasks, minutes):
-    """Liczba wykonanych zadań na godzinę nauki (0, gdy nie było nauki)."""
-    return round(float(tasks) / (minutes / 60), 2) if minutes else 0.0
+    """Liczba wykonanych zadań na godzinę nauki (None, gdy nie było nauki)."""
+    return round(tasks / (minutes / 60), 2) if minutes else None
 
 
-@extend_schema(responses=dict)
+@extend_schema(responses=ProductivitySerializer)
 @api_view(["GET"])
 def productivity(request):
+    """Wykonane zadania na godzinę nauki: ostatnie 8 tygodni i przedmioty z całego okresu."""
     sessions = sessions_frame(request.user)
     tasks = done_tasks_frame(request.user)
 
@@ -95,12 +101,12 @@ def productivity(request):
 
     minutes_by_subject = sessions.groupby("subject").minutes.sum()
     done_by_subject = tasks.groupby("subject").size()
-    subjects = [
-        {"subject": name, "hours": round(float(minutes) / 60, 1),
-         "tasks_done": int(done_by_subject.get(name, 0)),
-         "tasks_per_hour": per_hour(done_by_subject.get(name, 0), minutes)}
-        for name, minutes in minutes_by_subject.items()
-    ]
+    subjects = []
+    for name in minutes_by_subject.index.union(done_by_subject.index):
+        minutes = int(minutes_by_subject.get(name, 0))
+        done = int(done_by_subject.get(name, 0))
+        subjects.append({"subject": name, "hours": round(minutes / 60, 1), "tasks_done": done,
+                         "tasks_per_hour": None if name == NO_SUBJECT else per_hour(done, minutes)})
     return Response({"weeks": weeks, "subjects": subjects})
 
 
@@ -118,14 +124,15 @@ def summarize(sessions, tasks, column, order):
     return result
 
 
-@extend_schema(responses=dict)
+@extend_schema(responses=BestTimesSerializer)
 @api_view(["GET"])
 def best_times(request):
+    """Dni tygodnia i pory dnia, w których użytkownik uczy się najwięcej."""
     sessions = sessions_frame(request.user)
     tasks = done_tasks_frame(request.user)
     weekdays = summarize(sessions, tasks, "weekday", WEEKDAYS)
     parts = summarize(sessions, tasks, "day_part", DAY_PARTS)
-    enough = len(sessions) >= 5
+    enough = len(sessions) >= MIN_SESSIONS_FOR_BEST_TIMES
     return Response({
         "weekdays": weekdays,
         "day_parts": parts,
@@ -144,64 +151,78 @@ def training_data(user):
 
 
 def build_model():
-    """Regresja grzbietowa: przedmiot zamieniony na kolumny 0/1, reszta to liczby."""
-    encode = ColumnTransformer(
-        [("subject", OneHotEncoder(handle_unknown="ignore"), ["subject"])],
-        remainder="passthrough",
+    """Regresja grzbietowa na cechach sprowadzonych do podobnej skali.
+
+    Przedmiot zamieniamy na kolumny 0/1, a priorytet i długość opisu standaryzujemy,
+    bo kara w Ridge zależy od skali cech.
+    """
+    prepare = ColumnTransformer([
+        ("subject", OneHotEncoder(handle_unknown="ignore"), ["subject"]),
+        ("numbers", StandardScaler(), ["priority", "description_length"]),
+    ])
+    return make_pipeline(prepare, Ridge(alpha=10.0))
+
+
+def compare_errors(history):
+    """Średni błąd modelu i mediany na zadaniach, których nie widziały (walidacja krzyżowa)."""
+    folds = KFold(n_splits=5, shuffle=True, random_state=1)
+    by_model = cross_val_predict(build_model(), history[FEATURES], history.actual, cv=folds)
+    by_median = pd.Series(index=history.index, dtype=float)
+    for train, test in folds.split(history):
+        learn = history.iloc[train]
+        medians = learn.groupby("subject").actual.median()
+        by_median.iloc[test] = (
+            history.iloc[test].subject.map(medians).fillna(learn.actual.median()).to_numpy()
+        )
+    return (
+        round(float((history.actual - by_model).abs().mean())),
+        round(float((history.actual - by_median).abs().mean())),
     )
-    return make_pipeline(encode, Ridge(alpha=10.0))
 
 
-class EstimateSerializer(serializers.Serializer):
-    subject = serializers.IntegerField()
-    priority = serializers.ChoiceField(choices=list(PRIORITY), default="medium")
-    description = serializers.CharField(required=False, allow_blank=True, default="")
-
-
-@extend_schema(request=EstimateSerializer, responses=dict)
+@extend_schema(request=EstimateSerializer, responses=EstimateResultSerializer)
 @api_view(["POST"])
 def estimate(request):
+    """Szacowany czas nowego zadania na podstawie wykonanych zadań użytkownika."""
     serializer = EstimateSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
     data = serializer.validated_data
     subject = Subject.objects.filter(owner=request.user, id=data["subject"]).first()
     if subject is None:
-        raise serializers.ValidationError({"subject": "Nie znaleziono takiego przedmiotu."})
+        raise ValidationError({"subject": "Nie znaleziono takiego przedmiotu."})
 
+    result = {"minutes": None, "method": "brak danych", "tasks_used": 0,
+              "error_model": None, "error_median": None, "error_user": None}
     history = training_data(request.user)
     if history.empty:
-        return Response({"minutes": None, "method": "brak danych", "tasks_used": 0})
+        return Response(result)
 
-    same_subject = history[history.subject == subject.name]
-    median = float((same_subject if len(same_subject) else history).actual.median())
-    result = {"minutes": round(median), "method": "mediana", "tasks_used": len(history),
-              "error_median": None, "error_model": None, "error_user": None}
+    similar = history[history.subject == subject.name]
+    result["method"] = "mediana z przedmiotu"
+    if similar.empty:
+        similar = history
+        result["method"] = "mediana ze wszystkich zadań"
+    result["minutes"] = round(float(similar.actual.median()))
+    result["tasks_used"] = len(similar)
 
     with_estimate = history.dropna(subset=["estimated"])
     if len(with_estimate):
         result["error_user"] = round(float((with_estimate.estimated - with_estimate.actual).abs().mean()))
 
     if len(history) >= MIN_TASKS_FOR_MODEL:
-        folds = KFold(n_splits=5, shuffle=True, random_state=1)
-        predicted = cross_val_predict(build_model(), history[FEATURES], history.actual, cv=folds)
-        median_predicted = pd.Series(index=history.index, dtype=float)
-        for train, test in folds.split(history):
-            learn = history.iloc[train]
-            medians = learn.groupby("subject").actual.median()
-            median_predicted.iloc[test] = (
-                history.iloc[test].subject.map(medians).fillna(learn.actual.median()).to_numpy()
-            )
-        result["error_model"] = round(float(abs(history.actual - predicted).mean()))
-        result["error_median"] = round(float((history.actual - median_predicted).abs().mean()))
-
+        result["error_model"], result["error_median"] = compare_errors(history)
         if result["error_model"] < result["error_median"]:
-            model = build_model().fit(history[FEATURES], history.actual)
+            # Długość opisu trzymamy w zakresie znanym z historii, bo poza nim model zgaduje.
+            lengths = history.description_length
+            length = len(data["description"]) or lengths.median()
             new_task = pd.DataFrame([{
                 "subject": subject.name,
                 "priority": PRIORITY[data["priority"]],
-                "description_length": len(data["description"]),
+                "description_length": min(max(length, lengths.min()), lengths.max()),
             }])
+            model = build_model().fit(history[FEATURES], history.actual)
             result["minutes"] = max(1, round(float(model.predict(new_task)[0])))
             result["method"] = "model regresji"
+            result["tasks_used"] = len(history)
 
     return Response(result)

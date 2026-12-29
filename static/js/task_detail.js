@@ -1,51 +1,83 @@
 const card = document.getElementById("detail");
-const message = document.getElementById("message");
+const back = document.getElementById("back");
 
 const month = new URLSearchParams(location.search).get("month");
 if (month) {
-  const back = document.getElementById("back");
-  back.href = "/calendar/?month=" + month;
+  back.href = "/calendar/?month=" + encodeURIComponent(month);
   back.textContent = "← Wróć do kalendarza";
 }
- 
-const PRIORITY = { low: "Niski", medium: "Średni", high: "Wysoki" };
-const STATUS = { todo: "Do zrobienia", in_progress: "W trakcie", done: "Wykonane" };
- 
-const date = (value) => (value ? new Date(value).toLocaleString("pl-PL") : "–");
- 
-function addField(label, value) {
-  const dt = document.createElement("dt");
-  dt.className = "col-sm-3";
-  dt.textContent = label;
-  const dd = document.createElement("dd");
-  dd.className = "col-sm-9";
-  dd.textContent = value;
-  document.getElementById("fields").append(dt, dd);
+
+function showFields(task, subjectName) {
+  const values = {
+    "Przedmiot": subjectName,
+    "Opis": task.description || "–",
+    "Termin": formatDateTime(task.due_date) + (task.is_overdue ? " (po terminie)" : ""),
+    "Priorytet": PRIORITY[task.priority],
+    "Status": STATUS[task.status],
+    "Szacowany czas": task.estimated_minutes ? formatMinutes(task.estimated_minutes) : "–",
+    "Utworzone": formatDateTime(task.created_at),
+    "Wykonane": formatDateTime(task.completed_at),
+  };
+  document.getElementById("fields").replaceChildren(
+    ...Object.entries(values).flatMap(([label, value]) => [
+      element("dt", "col-sm-3", label),
+      element("dd", "col-sm-9", value),
+    ])
+  );
 }
- 
+
+function showSessions(sessions) {
+  const total = sessions.reduce((sum, session) => sum + session.duration_minutes, 0);
+  document.getElementById("study-total").textContent = sessions.length
+    ? `Razem: ${formatMinutes(total)}`
+    : "Nie ma jeszcze zapisanych sesji nauki dla tego zadania.";
+  document.getElementById("sessions").replaceChildren(
+    ...sessions.map((session) => {
+      const notes = session.notes ? `, ${session.notes}` : "";
+      return element("li", "", `${formatDateTime(session.started_at)}: ${formatMinutes(session.duration_minutes)}${notes}`);
+    })
+  );
+}
+
+function showActions(task) {
+  const actions = document.getElementById("actions");
+  actions.replaceChildren();
+  if (task.status !== "done") {
+    actions.append(button("Zrobione", "btn-success", () => markDone(task)));
+  }
+  const edit = element("a", "btn btn-sm btn-outline-primary me-1 mb-1", "Edytuj");
+  edit.href = `/tasks/?edit=${task.id}`;
+  actions.append(edit, button("Usuń", "btn-outline-danger", () => remove(task)));
+}
+
+async function markDone(task) {
+  const result = await api(`/api/tasks/${task.id}/`, "PATCH", { status: "done" });
+  if (!result.ok) return showError(result);
+  showMessage("Zadanie wykonane.");
+  loadTask();
+}
+
+async function remove(task) {
+  if (!confirm(`Usunąć „${task.title}”? Zapisany czas nauki zostanie w historii.`)) return;
+  const result = await api(`/api/tasks/${task.id}/`, "DELETE");
+  if (!result.ok) return showError(result);
+  window.location.href = back.href;
+}
+
 async function loadTask() {
   const result = await api(`/api/tasks/${card.dataset.id}/`);
-  if (!result.ok) {
-    if (result.status === 403) {
-      window.location.href = "/login/";
-      return;
-    }
-    message.textContent = errorText(result.data);
-    message.className = "alert alert-danger mt-3";
-    return;
-  }
+  if (!result.ok) return showError(result);
   const task = result.data;
-  const subject = await api(`/api/subjects/${task.subject}/`);
- 
+  const [subject, sessions] = await Promise.all([
+    api(`/api/subjects/${task.subject}/`),
+    api(`/api/study-sessions/?task=${task.id}`),
+  ]);
+
   document.getElementById("title").textContent = task.title;
-  addField("Przedmiot", subject.ok ? subject.data.name : "–");
-  addField("Opis", task.description || "–");
-  addField("Termin", date(task.due_date) + (task.is_overdue ? " (po terminie)" : ""));
-  addField("Priorytet", PRIORITY[task.priority]);
-  addField("Status", STATUS[task.status]);
-  addField("Utworzone", date(task.created_at));
-  addField("Wykonane", date(task.completed_at));
+  showActions(task);
+  showFields(task, subject.ok ? subject.data.name : "–");
+  showSessions(sessions.ok ? sessions.data : []);
   card.classList.remove("d-none");
 }
- 
+
 loadTask();

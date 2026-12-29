@@ -1,30 +1,36 @@
-const message = document.getElementById("message");
- 
-function showMessage(text, type) {
-  message.textContent = text;
-  message.className = "alert alert-" + type;
+function nextPage() {
+  try {
+    const url = new URL(new URLSearchParams(location.search).get("next") ?? "/", location.origin);
+    return url.origin === location.origin ? url.href : "/";
+  } catch {
+    return "/";
+  }
 }
- 
-document.getElementById("login-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const data = Object.fromEntries(new FormData(event.target));
-  const result = await api("/api/auth/login/", "POST", data);
+
+async function logIn(username, password) {
+  const result = await api("/api/auth/login/", "POST", { username, password });
   if (result.ok) {
-    window.location.href = "/";
+    window.location.href = nextPage();
   } else {
     showMessage(errorText(result.data), "danger");
   }
+}
+
+document.getElementById("login-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const { username, password } = Object.fromEntries(new FormData(event.target));
+  withLock(event.target.querySelector("[type=submit]"), () => logIn(username, password));
 });
- 
-document.getElementById("register-form").addEventListener("submit", async (event) => {
+
+document.getElementById("register-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(event.target));
-  const result = await api("/api/auth/register/", "POST", data);
-  if (result.ok) {
-    showMessage("Konto założone. Możesz się zalogować.", "success");
-    event.target.reset();
-  } else {
-    showMessage(errorText(result.data), "danger");
-  }
+  withLock(event.target.querySelector("[type=submit]"), async () => {
+    const result = await api("/api/auth/register/", "POST", data);
+    if (result.ok) {
+      await logIn(data.username, data.password);
+    } else {
+      showMessage(errorText(result.data), "danger");
+    }
+  });
 });
- 

@@ -3,15 +3,18 @@
 
 {% block content %}
   <a id="back" href="/tasks/">&larr; Wróć do zadań</a>
-  <div id="message" class="alert d-none mt-3"></div>
   <div id="detail" class="card mt-3 d-none" data-id="{{ task_id }}">
     <div class="card-body">
-      <h2 id="title" class="card-title"></h2>
+      <h1 id="title" class="h2 card-title"></h1>
+      <div id="actions" class="mb-3"></div>
       <dl id="fields" class="row mb-0"></dl>
+      <h2 class="h5 mt-3">Czas nauki przy tym zadaniu</h2>
+      <p id="study-total"></p>
+      <ul id="sessions" class="mb-0"></ul>
     </div>
   </div>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/task_detail.js' %}?v=2"></script>
+  <script src="{% static 'js/task_detail.js' %}?v=3"></script>
 {% endblock %}

@@ -2,28 +2,35 @@
 {% load static %}
 
 {% block content %}
-  <div id="message" class="alert d-none"></div>
+  {% if request.GET.next %}
+    <div class="alert alert-info">Ta strona wymaga logowania. Zaloguj się albo załóż konto, a od razu do niej przejdziesz.</div>
+  {% endif %}
   <div class="row g-4">
     <div class="col-md-6">
-      <h2>Logowanie</h2>
+      <h1 class="h2">Logowanie</h1>
       <form id="login-form">
-        <input class="form-control mb-2" name="username" placeholder="Login" required>
-        <input class="form-control mb-2" name="password" type="password" placeholder="Hasło" required>
-        <button class="btn btn-primary">Zaloguj</button>
+        <label class="form-label" for="login-username">Login</label>
+        <input class="form-control mb-2" id="login-username" name="username" autocomplete="username" required>
+        <label class="form-label" for="login-password">Hasło</label>
+        <input class="form-control mb-3" id="login-password" name="password" type="password" autocomplete="current-password" required>
+        <button type="submit" class="btn btn-primary">Zaloguj</button>
       </form>
     </div>
     <div class="col-md-6">
       <h2>Rejestracja</h2>
       <form id="register-form">
-        <input class="form-control mb-2" name="username" placeholder="Login" required>
-        <input class="form-control mb-2" name="email" type="email" placeholder="E-mail">
-        <input class="form-control mb-2" name="password" type="password" placeholder="Hasło (min. 8 znaków)" required>
-        <button class="btn btn-success">Załóż konto</button>
+        <label class="form-label" for="register-username">Login</label>
+        <input class="form-control mb-2" id="register-username" name="username" autocomplete="username" required>
+        <label class="form-label" for="register-email">E-mail (nieobowiązkowy)</label>
+        <input class="form-control mb-2" id="register-email" name="email" type="email" autocomplete="email">
+        <label class="form-label" for="register-password">Hasło (min. 8 znaków, nie same cyfry)</label>
+        <input class="form-control mb-3" id="register-password" name="password" type="password" minlength="8" autocomplete="new-password" required>
+        <button type="submit" class="btn btn-success">Załóż konto</button>
       </form>
     </div>
   </div>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/login.js' %}"></script>
+  <script src="{% static 'js/login.js' %}?v=3"></script>
 {% endblock %}

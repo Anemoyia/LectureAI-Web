@@ -9,9 +9,9 @@ Pomaga studentowi planować naukę, pilnować terminów i śledzić postępy.
 
 - rejestracja, logowanie i wylogowanie
 - przedmioty i przypisane do nich zadania (dodawanie, edycja, usuwanie)
-- termin, priorytet i status zadania
+- termin, priorytet, status i szacowany czas zadania
 - filtrowanie zadań oraz podsumowanie: wykonane, niewykonane, przeterminowane
-- mierzenie czasu nauki stoperem lub wpisem ręcznym
+- mierzenie czasu nauki stoperem (z pauzą) lub wpisem ręcznym
 - cele tygodniowe i miesięczne z automatycznie liczonym postępem
 - kalendarz terminów, dashboard z wykresami i raport postępów
 - analizy danych: szacowanie czasu zadania, najlepsze pory nauki, produktywność
@@ -26,7 +26,7 @@ Pomaga studentowi planować naukę, pilnować terminów i śledzić postępy.
 | 3 | Podstawowe funkcjonalności | gotowy | [funkcjonalności](docs/etap3/funkcjonalnosci.md) |
 | 4 | Frontend i integracja | gotowy | [opis frontendu](docs/etap4/frontend.md) |
 | 5 | Rozszerzenia, dashboard, Data Science | gotowy | [rozszerzenia i Data Science](docs/etap5/rozszerzenia.md) |
-| 6 | Poprawki i prezentacja | gotowy | ten plik (uruchomienie i funkcje) |
+| 6 | Poprawki i prezentacja | gotowy | [końcowe szlify](docs/etap6/podsumowanie.md) |
 
 ## Uruchomienie (Windows, PowerShell)
 
@@ -34,29 +34,37 @@ Potrzebne: Python 3.12 lub nowszy i Git. Internet jest potrzebny także podczas
 działania, bo Bootstrap i Chart.js ładują się z sieci (CDN).
 
 ```powershell
-git clone https://github.com/Anemoyia/LectureAI-Web.git
-cd LectureAI-Web
+git clone https://github.com/Anemoyia/LectureAI-Web.git SmartStudy
+cd SmartStudy
 py -m venv .venv
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Otwórz http://127.0.0.1:8000/ i zaloguj się utworzonym kontem.
+Otwórz http://127.0.0.1:8000/login/ i załóż konto. Tyle wystarczy, żeby korzystać z aplikacji.
+
+Konto administratora jest potrzebne tylko do panelu `/admin/`:
+
+```powershell
+python manage.py createsuperuser
+```
+
+Po pobraniu nowszej wersji (`git pull`) uruchom ponownie `pip install -r requirements.txt`
+i `python manage.py migrate`.
 
 ### Dane przykładowe (opcjonalnie)
 
-W drugim oknie (z aktywnym `.venv`) albo przed `runserver`:
+W drugim oknie PowerShell, z aktywnym `.venv`:
 
 ```powershell
 python manage.py demo_data LOGIN          # dodaje przedmioty, zadania, sesje i cele
 python manage.py demo_data LOGIN --usun   # usuwa tylko dane przykładowe
 ```
 
-`LOGIN` to nazwa użytkownika z `createsuperuser`.
+`LOGIN` to nazwa dowolnego istniejącego konta, także założonego na stronie `/login/`.
 
 ### Przydatne adresy
 
@@ -78,7 +86,7 @@ Przed wystawieniem go w internecie trzeba to zmienić.
 
 - `config/` – ustawienia projektu i adresy URL
 - `accounts/` – rejestracja i logowanie
-- `study/` – przedmioty, zadania, sesje nauki, cele i ich API
+- `study/` – przedmioty, zadania, sesje nauki, cele, ich API i analizy danych
 - `templates/` – strony HTML
-- `static/js/` – skrypty stron (komunikacja z API)
+- `static/js/` – skrypty stron, a wspólne funkcje w `api.js` (zapytania do API) i `ui.js` (interfejs)
 - `docs/` – dokumentacja etapów

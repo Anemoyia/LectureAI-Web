@@ -6,44 +6,71 @@
   <p>Tu mierzysz, ile się uczysz. Wybierz przedmiot (i ewentualnie zadanie), kliknij <strong>Start nauki</strong>,
     a po skończeniu <strong>Zakończ i zapisz</strong>. Ten czas liczy się potem w celach, dashboardzie i analizach.</p>
   <p id="total" class="text-muted"></p>
-  <div id="message" class="alert d-none"></div>
 
   <div class="card mb-3">
     <div class="card-body">
-      <h5 class="card-title">Stoper</h5>
+      <h2 class="h5 card-title">Stoper</h2>
       <div class="row g-2 mb-2">
-        <div class="col-md-4"><select class="form-select" id="timer-subject"></select></div>
-        <div class="col-md-4"><select class="form-select" id="timer-task"></select></div>
+        <div class="col-md-4">
+          <label class="form-label" for="timer-subject">Przedmiot</label>
+          <select class="form-select" id="timer-subject"></select>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label" for="timer-task">Zadanie</label>
+          <select class="form-select" id="timer-task"></select>
+        </div>
       </div>
-      <p id="timer-info" class="mb-2">Stoper nie jest włączony.</p>
+      <p id="timer-info" class="mb-2"></p>
       <div id="timer-clock" class="display-5 mb-2">00:00:00</div>
       <button id="timer-start" type="button" class="btn btn-success">Start nauki</button>
+      <button id="timer-pause" type="button" class="btn btn-outline-primary d-none">Pauza</button>
       <button id="timer-stop" type="button" class="btn btn-danger d-none">Zakończ i zapisz</button>
       <button id="timer-cancel" type="button" class="btn btn-link d-none">Anuluj</button>
     </div>
   </div>
 
-  <details id="manual" class="mb-4">
-    <summary class="mb-2">Dodaj ręcznie (gdy nie włączyłeś stopera)</summary>
-    <form id="session-form" class="row g-2">
-      <input type="hidden" name="id">
-      <div class="col-md-3"><select class="form-select" name="subject"></select></div>
-      <div class="col-md-3"><select class="form-select" name="task"></select></div>
-      <div class="col-md-3"><label class="form-label">Początek</label><input class="form-control" type="datetime-local" name="started_at" required></div>
-      <div class="col-md-3"><label class="form-label">Koniec</label><input class="form-control" type="datetime-local" name="ended_at" required></div>
-      <div class="col-md-10"><input class="form-control" name="notes" placeholder="Notatki"></div>
-      <div class="col-md-2"><button class="btn btn-primary w-100">Zapisz</button></div>
-    </form>
+  <details id="manual" class="card mb-4">
+    <summary id="form-title" class="card-header">Dodaj ręcznie (bez stopera)</summary>
+    <div class="card-body">
+      <form id="session-form" class="row g-2">
+        <div class="col-md-4">
+          <label class="form-label" for="subject">Przedmiot</label>
+          <select class="form-select" id="subject" name="subject"></select>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label" for="task">Zadanie</label>
+          <select class="form-select" id="task" name="task"></select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="started-at">Początek</label>
+          <input class="form-control" id="started-at" type="datetime-local" name="started_at" required>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label" for="ended-at">Koniec</label>
+          <input class="form-control" id="ended-at" type="datetime-local" name="ended_at" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="notes">Notatki (nieobowiązkowe)</label>
+          <input class="form-control" id="notes" name="notes">
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-primary">Dodaj sesję</button>
+          <button type="button" class="btn btn-link cancel-edit d-none">Anuluj edycję</button>
+        </div>
+      </form>
+    </div>
   </details>
 
   <h2 class="h5">Historia nauki</h2>
-  <table class="table bg-white">
-    <thead><tr><th>Początek</th><th>Minuty</th><th>Przedmiot</th><th>Zadanie</th><th>Notatki</th><th></th></tr></thead>
-    <tbody id="session-list"></tbody>
-  </table>
+  <div class="table-responsive">
+    <table class="table bg-white align-middle">
+      <thead><tr><th>Początek</th><th>Minuty</th><th>Przedmiot</th><th>Zadanie</th><th>Notatki</th><th></th></tr></thead>
+      <tbody id="session-list"></tbody>
+    </table>
+  </div>
   <button id="show-all" type="button" class="btn btn-link d-none"></button>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/sessions.js' %}?v=2"></script>
+  <script src="{% static 'js/sessions.js' %}?v=3"></script>
 {% endblock %}

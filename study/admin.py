@@ -1,4 +1,5 @@
 from django.contrib import admin
+
 from .models import Goal, StudySession, Subject, Task
 
 
@@ -13,5 +14,16 @@ class TaskAdmin(admin.ModelAdmin):
     list_filter = ["status", "priority", "subject"]
     search_fields = ["title"]
 
-admin.site.register(StudySession)
-admin.site.register(Goal)
+
+@admin.register(StudySession)
+class StudySessionAdmin(admin.ModelAdmin):
+    list_display = ["started_at", "duration_minutes", "subject", "task", "owner"]
+    list_filter = ["subject"]
+    date_hierarchy = "started_at"
+
+
+@admin.register(Goal)
+class GoalAdmin(admin.ModelAdmin):
+    list_display = ["title", "goal_type", "target_value", "period", "start_date", "owner"]
+    list_filter = ["goal_type", "period"]
+    search_fields = ["title"]

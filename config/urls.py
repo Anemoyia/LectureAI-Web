@@ -15,9 +15,16 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
+from django.contrib.auth.decorators import login_required
 from django.urls import include, path
-from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from django.views.generic import TemplateView
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+
+
+def page(template_name):
+    """Strona dla zalogowanych. Pozostali trafiają na /login/, a po zalogowaniu wracają."""
+    return login_required(TemplateView.as_view(template_name=template_name))
+
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -28,12 +35,12 @@ urlpatterns = [
     path("api/auth/", include("accounts.urls")),
     path("", TemplateView.as_view(template_name="index.html")),
     path("login/", TemplateView.as_view(template_name="login.html")),
-    path("subjects/", TemplateView.as_view(template_name="subjects.html")),
-    path("tasks/", TemplateView.as_view(template_name="tasks.html")),
-    path("tasks/<int:task_id>/", TemplateView.as_view(template_name="task_detail.html")),
-    path("sessions/", TemplateView.as_view(template_name="sessions.html")),
-    path("goals/", TemplateView.as_view(template_name="goals.html")),
-    path("calendar/", TemplateView.as_view(template_name="calendar.html")),
-    path("dashboard/", TemplateView.as_view(template_name="dashboard.html")),
-    path("analytics/", TemplateView.as_view(template_name="analytics.html")),
+    path("subjects/", page("subjects.html")),
+    path("tasks/", page("tasks.html")),
+    path("tasks/<int:task_id>/", page("task_detail.html")),
+    path("sessions/", page("sessions.html")),
+    path("goals/", page("goals.html")),
+    path("calendar/", page("calendar.html")),
+    path("dashboard/", page("dashboard.html")),
+    path("analytics/", page("analytics.html")),
 ]

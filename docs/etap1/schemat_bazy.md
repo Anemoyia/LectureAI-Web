@@ -37,6 +37,8 @@ erDiagram
         datetime due_date
         string priority
         string status
+        int estimated_minutes
+        datetime completed_at
         datetime created_at
     }
     STUDY_SESSION {
@@ -69,6 +71,8 @@ erDiagram
 | przedmiot → cele | 1 : N, opcjonalna | cele usuwane |
 
 ## Uwagi
+- Nazwa przedmiotu jest unikalna w obrębie jednego użytkownika.
+- `completed_at` ustawia się samo, gdy zadanie dostaje status done, i znika po zmianie statusu.
 - `priority`: low, medium, high. `status`: todo, in_progress, done.
 - Zadanie przeterminowane nie jest kolumną. Liczymy je: termin minął i status ≠ done.
 - `period` celu: weekly lub monthly. `goal_type`: study_minutes lub tasks_done.

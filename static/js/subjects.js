@@ -1,27 +1,13 @@
 const form = document.getElementById("subject-form");
 const list = document.getElementById("subject-list");
-const message = document.getElementById("message");
- 
-function showMessage(text, type) {
-  message.textContent = text;
-  message.className = "alert alert-" + type;
-}
- 
-function button(label, style, onClick) {
-  const element = document.createElement("button");
-  element.textContent = label;
-  element.className = "btn btn-sm me-1 " + style;
-  element.addEventListener("click", onClick);
-  return element;
-}
- 
+const editor = createEditor(form, document.getElementById("form-title"));
+
 async function loadSubjects() {
   const result = await api("/api/subjects/");
-  if (!result.ok) {
-    window.location.href = "/login/";
-    return;
-  }
+  if (!result.ok) return showError(result);
+
   list.replaceChildren();
+  if (!result.data.length) emptyRow(list, "Nie masz jeszcze przedmiotów. Dodaj pierwszy w formularzu powyżej.");
   for (const subject of result.data) {
     const row = list.insertRow();
     const name = row.insertCell();
@@ -36,35 +22,38 @@ async function loadSubjects() {
     );
   }
 }
- 
+
 function edit(subject) {
-  for (const field of ["id", "name", "description", "color"]) {
+  for (const field of ["name", "description", "color"]) {
     form.elements[field].value = subject[field];
   }
+  editor.start(subject.id, subject.name);
 }
- 
+
 async function remove(subject) {
-  if (!confirm(`Usunąć "${subject.name}" razem z zadaniami?`)) return;
+  const question = `Usunąć „${subject.name}” razem ze wszystkimi zadaniami i celami tego przedmiotu? ` +
+    "Zapisany czas nauki zostanie w historii, ale bez przedmiotu.";
+  if (!confirm(question)) return;
   const result = await api(`/api/subjects/${subject.id}/`, "DELETE");
-  if (!result.ok) showMessage("Nie udało się usunąć.", "danger");
+  if (!result.ok) return showError(result);
+  if (editor.id === subject.id) editor.stop();
   loadSubjects();
 }
- 
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const { id, ...data } = Object.fromEntries(new FormData(form));
-  const result = id
-    ? await api(`/api/subjects/${id}/`, "PATCH", data)
+
+async function save() {
+  const data = Object.fromEntries(new FormData(form));
+  const result = editor.id
+    ? await api(`/api/subjects/${editor.id}/`, "PATCH", data)
     : await api("/api/subjects/", "POST", data);
-  if (result.ok) {
-    showMessage("Zapisano.", "success");
-    form.reset();
-    form.elements.id.value = "";
-    loadSubjects();
-  } else {
-    showMessage(errorText(result.data), "danger");
-  }
+  if (!result.ok) return showError(result);
+  showMessage(editor.id ? "Zapisano zmiany." : "Dodano przedmiot.");
+  editor.stop();
+  loadSubjects();
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  withLock(editor.submit, save);
 });
- 
+
 loadSubjects();
- 

@@ -21,7 +21,8 @@ i celów (`ModelViewSet` z Django REST Framework).
 | `search` | fragment tytułu |
 | `overdue=true` | tylko przeterminowane |
 
-Wyniki są sortowane według terminu.
+Wyniki są sortowane według terminu, a zadania bez terminu są na końcu.
+Niedozwolona wartość filtra zwraca błąd 400.
 
 ## Logika biznesowa
 
@@ -29,13 +30,16 @@ Wyniki są sortowane według terminu.
 - zadanie jest przeterminowane, gdy termin minął i nie jest wykonane
 - `/api/tasks/summary/` liczy zadania wszystkie, wykonane, niewykonane i przeterminowane
 - czas trwania sesji nauki jest wyliczany z początku i końca
+- sesja z zadaniem zawsze ma ten sam przedmiot co zadanie
 - rejestracja i logowanie, a każdy użytkownik widzi tylko swoje dane
 
 ## Walidacja
 
 - tytuł zadania ma co najmniej 3 znaki
+- nazwy przedmiotów nie powtarzają się, a kolor ma format #RRGGBB
 - nie można użyć cudzego przedmiotu ani zadania
-- sesja nauki musi kończyć się później, niż się zaczyna
+- sesja nauki trwa co najmniej minutę
+- zadanie sesji musi należeć do jej przedmiotu
 - wartość celu jest większa od zera
 - hasło sprawdzane przez walidatory Django
 
@@ -44,11 +48,13 @@ Wyniki są sortowane według terminu.
 | Kod | Kiedy |
 |---|---|
 | 400 | błędne dane lub błędny filtr |
+| 401 | zły login lub hasło |
 | 403 | brak logowania |
 | 404 | rekord nie istnieje lub należy do innego użytkownika |
 | 405 | niedozwolona metoda |
 
 ## Testy
 
-`python manage.py test` uruchamia 11 testów: dodawanie zadań, walidację, ochronę
+`python manage.py test` sprawdza między innymi dodawanie zadań, walidację, ochronę
 cudzych danych, filtry, podsumowanie, sesje nauki, rejestrację i logowanie.
+Pełna lista: [Etap 6](../etap6/podsumowanie.md#testy).
