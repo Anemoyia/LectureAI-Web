@@ -50,7 +50,7 @@ class StudySession(models.Model):
     notes = models.TextField(blank=True)
 
     @property
-    def duration_minutes(self):
+    def duration_minutes(self) -> int:
         return int((self.ended_at - self.started_at).total_seconds() // 60)
 
     def __str__(self):

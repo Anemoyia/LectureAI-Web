@@ -26,7 +26,7 @@ class TaskSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["completed_at"]
 
-    def get_is_overdue(self, task):
+    def get_is_overdue(self, task) -> bool:
         return (
             task.due_date is not None
             and task.status != Task.Status.DONE

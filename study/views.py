@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from rest_framework.exceptions import ValidationError
 
 
+@extend_schema(responses=dict)
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def health(request):
@@ -161,7 +162,8 @@ class GoalViewSet(OwnedViewSet):
     parameters=[
         OpenApiParameter("start", str, required=True, description="RRRR-MM-DD"),
         OpenApiParameter("end", str, required=True, description="RRRR-MM-DD"),
-    ]
+    ],
+    responses=TaskSerializer(many=True),
 )
 @api_view(["GET"])
 def calendar(request):
@@ -183,10 +185,11 @@ def study_minutes(user, start, end):
     )
 
 
+@extend_schema(responses=dict)
 @api_view(["GET"])
 def dashboard(request):
     today = timezone.localdate()
-    days = [today - timedelta(days=i) for i in range(13, -1, -1)]  # ostatnie 14 dni
+    days = [today - timedelta(days=i) for i in range(13, -1, -1)]
 
     minutes = {day: 0 for day in days}
     by_subject = {}
@@ -210,7 +213,10 @@ def dashboard(request):
     })
 
 
-@extend_schema(parameters=[OpenApiParameter("period", str, enum=["week", "month"])])
+@extend_schema(
+    parameters=[OpenApiParameter("period", str, enum=["week", "month"])],
+    responses=dict,
+)
 @api_view(["GET"])
 def progress_report(request):
     period = request.query_params.get("period", "week")

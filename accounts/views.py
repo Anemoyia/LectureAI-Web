@@ -34,12 +34,14 @@ def login_view(request):
     return Response(UserSerializer(user).data)
 
 
+@extend_schema(request=None, responses={204: None})
 @api_view(["POST"])
 def logout_view(request):
     logout(request)
     return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+@extend_schema(responses=UserSerializer)
 @api_view(["GET"])
 def me(request):
     return Response(UserSerializer(request.user).data)
