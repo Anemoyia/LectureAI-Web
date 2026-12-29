@@ -1,20 +1,37 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block title %}Zadanie{% endblock %}
+
 {% block content %}
-  <a id="back" href="/tasks/">&larr; Wróć do zadań</a>
-  <div id="detail" class="card mt-3 d-none" data-id="{{ task_id }}">
-    <div class="card-body">
-      <h1 id="title" class="h2 card-title"></h1>
-      <div id="actions" class="mb-3"></div>
-      <dl id="fields" class="row mb-0"></dl>
-      <h2 class="h5 mt-3">Czas nauki przy tym zadaniu</h2>
-      <p id="study-total"></p>
-      <ul id="sessions" class="mb-0"></ul>
+  <a id="back" class="back" href="/tasks/"><i class="bi bi-arrow-left" aria-hidden="true"></i> <span>Wróć do zadań</span></a>
+
+  <div id="detail" class="d-none" data-id="{{ task_id }}">
+    <header class="page-head">
+      <div>
+        <h1 id="title"></h1>
+        <p id="description"></p>
+      </div>
+      <div id="actions" class="d-flex flex-wrap gap-2"></div>
+    </header>
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <section class="card h-100"><div class="card-body">
+          <h2>Szczegóły</h2>
+          <dl id="fields" class="fields"></dl>
+        </div></section>
+      </div>
+      <div class="col-lg-7">
+        <section class="card h-100"><div class="card-body">
+          <h2>Czas nauki przy tym zadaniu</h2>
+          <p id="study-total" class="figure"></p>
+          <ul id="sessions" class="plain-list"></ul>
+        </div></section>
+      </div>
     </div>
   </div>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/task_detail.js' %}?v=3"></script>
+  <script src="{% static 'js/task_detail.js' %}?v=4"></script>
 {% endblock %}

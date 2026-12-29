@@ -2,42 +2,44 @@ const form = document.getElementById("estimate-form");
 
 const show = (id, visible) => document.getElementById(id).classList.toggle("d-none", !visible);
 
-function barChart(id, labels, values, label) {
-  new Chart(document.getElementById(id), {
-    type: "bar",
-    data: { labels: labels, datasets: [{ label: label, data: values }] },
-    options: { scales: { y: { beginAtZero: true } } },
-  });
-}
+const DAY_NAMES = {
+  Pon: "Poniedziałek", Wt: "Wtorek", Śr: "Środa", Czw: "Czwartek", Pt: "Piątek", Sob: "Sobota", Ndz: "Niedziela",
+};
 
 async function loadSubjects() {
-  const result = await api("/api/subjects/");
-  if (!result.ok) return showError(result);
-  for (const subject of result.data) {
-    form.elements.subject.add(new Option(subject.name, subject.id));
-  }
-  show("estimate-form", result.data.length > 0);
-  show("no-subjects", result.data.length === 0);
+  const subjects = await getSubjects();
+  if (!subjects) return;
+  form.elements.subject.append(...subjects.map((subject) => new Option(subject.name, subject.id)));
+  show("estimate-form", subjects.length > 0);
+  show("no-subjects", subjects.length === 0);
+}
+
+function showDayParts(parts, best) {
+  const highest = Math.max(...parts.map((part) => part.minutes));
+  document.getElementById("day-parts").replaceChildren(
+    ...parts.map((part) => {
+      const row = barRow(part.name, formatMinutes(part.minutes), (part.minutes / highest) * 100);
+      row.classList.toggle("best", part.name === best);
+      const average = part.minutes ? `średnia sesja: ${formatMinutes(part.average_session)}` : "brak sesji";
+      row.append(element("small", "text-muted", average));
+      return row;
+    })
+  );
 }
 
 async function loadBestTimes() {
   const result = await api("/api/analytics/best-times/");
   if (!result.ok) return showError(result);
-  const data = result.data;
-  const best = document.getElementById("best");
-  if (!data.best_weekday) {
-    best.textContent = "Za mało danych. Zapisz co najmniej 5 sesji nauki.";
-    return;
-  }
-  best.textContent = `Dzień: ${data.best_weekday}, pora: ${data.best_day_part}.`;
-  show("best-charts", true);
-  barChart("weekday-chart", data.weekdays.map((r) => r.name), data.weekdays.map((r) => r.minutes), "Minuty nauki");
-  barChart(
-    "daypart-chart",
-    data.day_parts.map((r) => r.name.split(" ")),
-    data.day_parts.map((r) => r.average_session),
-    "Średnia długość sesji [min]"
-  );
+  const { weekdays, day_parts, best_weekday, best_day_part } = result.data;
+  show("best", best_weekday !== null);
+  show("best-charts", best_weekday !== null);
+  show("no-best", best_weekday === null);
+  if (!best_weekday) return;
+
+  document.getElementById("best").textContent = `${DAY_NAMES[best_weekday]}, ${best_day_part.toLowerCase()}`;
+  const names = weekdays.map((day) => day.name);
+  barChart("weekday-chart", names, weekdays.map((day) => day.minutes), "Minuty nauki", names.indexOf(best_weekday));
+  showDayParts(day_parts, best_day_part);
 }
 
 async function loadProductivity() {
@@ -50,7 +52,7 @@ async function loadProductivity() {
 
   barChart(
     "weeks-chart",
-    weeks.map((w) => "od " + formatDay(w.week).slice(0, 5)),
+    weeks.map((w) => formatDay(w.week).slice(0, 5)),
     weeks.map((w) => w.tasks_per_hour),
     "Zadań na godzinę"
   );
@@ -81,6 +83,7 @@ async function estimate() {
   const result = await api("/api/analytics/estimate/", "POST", Object.fromEntries(new FormData(form)));
   if (!result.ok) return showError(result);
   hideMessage();
+  show("estimate", true);
   const data = result.data;
   if (data.minutes === null) {
     output.textContent = "Brak danych: wykonaj kilka zadań i zapisz dla nich sesje nauki.";

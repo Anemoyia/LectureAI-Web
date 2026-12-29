@@ -1,20 +1,19 @@
-const form = document.getElementById("session-form");
+const dialog = document.getElementById("session-dialog");
+const form = dialog.querySelector("form");
 const list = document.getElementById("session-list");
-const manual = document.getElementById("manual");
 const showAllButton = document.getElementById("show-all");
 const timerSubject = document.getElementById("timer-subject");
 const timerTask = document.getElementById("timer-task");
-const editor = createEditor(form, document.getElementById("form-title"), () => fillTasks());
+const editor = createEditor(dialog, () => fillTasks());
 
-const VISIBLE_SESSIONS = 15;
-let subjectNames = {};
+const VISIBLE_DAYS = 7;
+let subjects = new Map();
 let tasks = [];
 let showAll = false;
 
-
 function taskLabel(task, withSubject) {
   let label = task.title;
-  if (withSubject) label += ` · ${subjectNames[task.subject]}`;
+  if (withSubject) label += ` · ${subjects.get(task.subject).name}`;
   if (task.due_date) {
     label += ` (termin ${new Date(task.due_date).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit" })})`;
   }
@@ -50,53 +49,77 @@ function pickSubject(subjectSelect, taskSelect) {
 }
 
 async function loadOptions() {
-  const [subjects, allTasks] = await Promise.all([api("/api/subjects/"), api("/api/tasks/")]);
-  if (!subjects.ok || !allTasks.ok) {
-    showError(subjects.ok ? allTasks : subjects);
+  const [data, allTasks] = await Promise.all([getSubjects(), api("/api/tasks/")]);
+  if (!data) return false;
+  if (!allTasks.ok) {
+    showError(allTasks);
     return false;
   }
+  subjects = new Map(data.map((subject) => [subject.id, subject]));
   tasks = allTasks.data;
-  for (const select of [form.elements.subject, timerSubject]) {
-    select.replaceChildren(new Option("Bez przedmiotu", ""));
-    for (const subject of subjects.data) {
-      subjectNames[subject.id] = subject.name;
-      select.add(new Option(subject.name, subject.id));
-    }
-  }
+  fillSubjects(form.elements.subject, data, "Bez przedmiotu");
+  fillSubjects(timerSubject, data, "Bez przedmiotu");
   fillTasks();
   fillTasks(timerSubject, timerTask);
   showTimer();
   return true;
 }
 
+const dayOf = (session) => toLocalInput(session.started_at).slice(0, 10);
+
+const minutesOf = (sessions) => sessions.reduce((sum, session) => sum + session.duration_minutes, 0);
+
+function sessionItem(session) {
+  const task = tasks.find((t) => t.id === session.task);
+  const text = element("div", "session-text");
+  const heading = element("div", "fw-semibold");
+  heading.append(subjectTag(subjects.get(session.subject)));
+  text.append(heading);
+  if (task) {
+    const link = element("a", "d-block", task.title);
+    link.href = `/tasks/${task.id}/`;
+    text.append(link);
+  }
+  if (session.notes) text.append(element("div", "text-muted", session.notes));
+
+  const item = element("li", "session");
+  item.append(
+    element("span", "session-time", toLocalInput(session.started_at).slice(11)),
+    text,
+    element("span", "session-length", formatMinutes(session.duration_minutes)),
+    iconButton("pencil", "Edytuj", () => edit(session)),
+    iconButton("trash", "Usuń", () => remove(session), "danger")
+  );
+  return item;
+}
+
+function dayGroup(day, sessions) {
+  const heading = element("h3", "day-heading");
+  heading.append(element("span", "", dayName(day)), element("span", "count", formatMinutes(minutesOf(sessions))));
+  const items = element("ul", "card task-list");
+  items.append(...sessions.map(sessionItem));
+  const group = element("section", "mb-4");
+  group.append(heading, items);
+  return group;
+}
 
 async function loadSessions() {
   const result = await api("/api/study-sessions/");
   if (!result.ok) return showError(result);
   const sessions = result.data;
-  const total = sessions.reduce((sum, session) => sum + session.duration_minutes, 0);
-  document.getElementById("total").textContent = `Łącznie: ${formatMinutes(total)}`;
+  const recent = sessions.filter((session) => daysFromToday(dayOf(session)) > -7);
+  document.getElementById("total-today").textContent = formatMinutes(minutesOf(sessions.filter((s) => dayOf(s) === today())));
+  document.getElementById("total-week").textContent = formatMinutes(minutesOf(recent));
+  document.getElementById("total").textContent = formatMinutes(minutesOf(sessions));
 
-  showAllButton.classList.toggle("d-none", sessions.length <= VISIBLE_SESSIONS);
-  showAllButton.textContent = showAll
-    ? `Pokaż tylko ostatnie ${VISIBLE_SESSIONS}`
-    : `Pokaż wszystkie (${sessions.length})`;
-
-  list.replaceChildren();
-  if (!sessions.length) emptyRow(list, "Nie masz jeszcze zapisanej nauki. Włącz stoper albo dodaj sesję ręcznie.");
-  for (const session of showAll ? sessions : sessions.slice(0, VISIBLE_SESSIONS)) {
-    const row = list.insertRow();
-    row.insertCell().textContent = formatDateTime(session.started_at);
-    row.insertCell().textContent = session.duration_minutes;
-    row.insertCell().textContent = subjectNames[session.subject] ?? "–";
-    row.insertCell().textContent = tasks.find((task) => task.id === session.task)?.title ?? "–";
-    row.insertCell().textContent = session.notes;
-    const actions = row.insertCell();
-    actions.className = "text-end";
-    actions.append(
-      button("Edytuj", "btn-outline-primary", () => edit(session)),
-      button("Usuń", "btn-outline-danger", () => remove(session))
-    );
+  const days = [...Map.groupBy(sessions, dayOf)];
+  showAllButton.classList.toggle("d-none", days.length <= VISIBLE_DAYS);
+  showAllButton.textContent = showAll ? "Pokaż tylko ostatnie dni" : `Pokaż wszystkie dni (${days.length})`;
+  list.replaceChildren(
+    ...(showAll ? days : days.slice(0, VISIBLE_DAYS)).map(([day, group]) => dayGroup(day, group))
+  );
+  if (!sessions.length) {
+    list.append(emptyState("stopwatch", "Nie masz jeszcze zapisanej nauki. Włącz stoper albo dodaj sesję ręcznie."));
   }
 }
 
@@ -107,30 +130,30 @@ function edit(session) {
   form.elements.started_at.value = toLocalInput(session.started_at);
   form.elements.ended_at.value = toLocalInput(session.ended_at);
   form.elements.notes.value = session.notes;
-  manual.open = true;
-  editor.start(session.id, `sesja z ${formatDateTime(session.started_at)}`);
+  editor.edit(session.id, `nauka z ${formatDateTime(session.started_at)}`);
 }
 
 async function remove(session) {
   if (!confirm(`Usunąć sesję nauki z ${formatDateTime(session.started_at)}?`)) return;
   const result = await api(`/api/study-sessions/${session.id}/`, "DELETE");
   if (!result.ok) return showError(result);
-  if (editor.id === session.id) editor.stop();
+  showMessage("Usunięto sesję.");
   loadSessions();
 }
 
 async function save() {
+  const { id } = editor;
   const data = Object.fromEntries(new FormData(form));
   data.subject = data.subject || null;
   data.task = data.task || null;
   data.started_at = new Date(data.started_at).toISOString();
   data.ended_at = new Date(data.ended_at).toISOString();
-  const result = editor.id
-    ? await api(`/api/study-sessions/${editor.id}/`, "PATCH", data)
+  const result = id
+    ? await api(`/api/study-sessions/${id}/`, "PATCH", data)
     : await api("/api/study-sessions/", "POST", data);
   if (!result.ok) return showError(result);
-  showMessage(editor.id ? "Zapisano zmiany." : "Dodano sesję.");
-  editor.stop();
+  editor.close();
+  showMessage(id ? "Zapisano zmiany." : "Dodano sesję.");
   loadSessions();
 }
 
@@ -214,7 +237,7 @@ async function stopTimer() {
 
   const hasTask = tasks.some((task) => String(task.id) === timer.task);
   const result = await api("/api/study-sessions/", "POST", {
-    subject: !hasTask && subjectNames[timer.subject] ? timer.subject : null,
+    subject: !hasTask && subjects.has(Number(timer.subject)) ? timer.subject : null,
     task: hasTask ? timer.task : null,
     started_at: timer.start,
     ended_at: new Date(new Date(timer.start).getTime() + studied).toISOString(),
@@ -242,11 +265,11 @@ document.getElementById("timer-cancel").addEventListener("click", () => {
 });
 window.addEventListener("storage", showTimer);
 
-
 timerSubject.addEventListener("change", () => fillTasks(timerSubject, timerTask));
 timerTask.addEventListener("change", () => pickSubject(timerSubject, timerTask));
 form.elements.subject.addEventListener("change", () => fillTasks());
 form.elements.task.addEventListener("change", () => pickSubject(form.elements.subject, form.elements.task));
+document.getElementById("add").addEventListener("click", editor.add);
 showAllButton.addEventListener("click", () => {
   showAll = !showAll;
   loadSessions();

@@ -1,76 +1,88 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block title %}Czas nauki{% endblock %}
+
 {% block content %}
-  <h1>Czas nauki</h1>
-  <p>Tu mierzysz, ile się uczysz. Wybierz przedmiot (i ewentualnie zadanie), kliknij <strong>Start nauki</strong>,
-    a po skończeniu <strong>Zakończ i zapisz</strong>. Ten czas liczy się potem w celach, dashboardzie i analizach.</p>
-  <p id="total" class="text-muted"></p>
+  <header class="page-head">
+    <div>
+      <h1>Czas nauki</h1>
+      <p>Wybierz przedmiot (i ewentualnie zadanie), włącz stoper, a po skończeniu zapisz.
+        Ten czas liczy się potem w celach, dashboardzie i analizach.</p>
+    </div>
+    <button id="add" type="button" class="btn btn-soft"><i class="bi bi-plus-lg" aria-hidden="true"></i> Dodaj ręcznie</button>
+  </header>
 
-  <div class="card mb-3">
-    <div class="card-body">
-      <h2 class="h5 card-title">Stoper</h2>
-      <div class="row g-2 mb-2">
-        <div class="col-md-4">
-          <label class="form-label" for="timer-subject">Przedmiot</label>
-          <select class="form-select" id="timer-subject"></select>
+  <div class="row g-4 mb-4">
+    <div class="col-xl-8">
+      <section class="board panel h-100" aria-label="Stoper">
+        <div id="timer-clock" class="clock">00:00:00</div>
+        <p id="timer-info"></p>
+        <div class="row g-3 align-self-stretch mb-4">
+          <div class="col-md-5">
+            <label class="form-label" for="timer-subject">Przedmiot</label>
+            <select class="form-select" id="timer-subject"></select>
+          </div>
+          <div class="col-md-7">
+            <label class="form-label" for="timer-task">Zadanie</label>
+            <select class="form-select" id="timer-task"></select>
+          </div>
         </div>
-        <div class="col-md-8">
-          <label class="form-label" for="timer-task">Zadanie</label>
-          <select class="form-select" id="timer-task"></select>
+        <div class="d-flex flex-wrap gap-2">
+          <button id="timer-start" type="button" class="btn btn-accent btn-lg"><i class="bi bi-play-fill" aria-hidden="true"></i> Start nauki</button>
+          <button id="timer-stop" type="button" class="btn btn-accent btn-lg d-none"><i class="bi bi-stop-fill" aria-hidden="true"></i> Zakończ i zapisz</button>
+          <button id="timer-pause" type="button" class="btn btn-outline-light btn-lg d-none">Pauza</button>
+          <button id="timer-cancel" type="button" class="btn btn-lg text-white d-none">Anuluj</button>
         </div>
+      </section>
+    </div>
+    <div class="col-xl-4">
+      <section class="card h-100">
+        <div class="card-body totals">
+          <div><h2>Dzisiaj</h2><p id="total-today" class="figure">–</p></div>
+          <div><h2>Ostatnie 7 dni</h2><p id="total-week" class="figure">–</p></div>
+          <div><h2>Łącznie</h2><p id="total" class="figure">–</p></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <h2 class="fs-4 mb-3">Historia nauki</h2>
+  <div id="session-list"></div>
+  <button id="show-all" type="button" class="btn btn-soft d-none"></button>
+
+  <dialog id="session-dialog" aria-labelledby="form-title">
+    <h2 id="form-title">Dodaj naukę bez stopera</h2>
+    <div class="alert d-none" role="alert"></div>
+    <form class="row g-3">
+      <div class="col-sm-6">
+        <label class="form-label" for="started-at">Początek</label>
+        <input class="form-control" id="started-at" type="datetime-local" name="started_at" required>
       </div>
-      <p id="timer-info" class="mb-2"></p>
-      <div id="timer-clock" class="display-5 mb-2">00:00:00</div>
-      <button id="timer-start" type="button" class="btn btn-success">Start nauki</button>
-      <button id="timer-pause" type="button" class="btn btn-outline-primary d-none">Pauza</button>
-      <button id="timer-stop" type="button" class="btn btn-danger d-none">Zakończ i zapisz</button>
-      <button id="timer-cancel" type="button" class="btn btn-link d-none">Anuluj</button>
-    </div>
-  </div>
-
-  <details id="manual" class="card mb-4">
-    <summary id="form-title" class="card-header">Dodaj ręcznie (bez stopera)</summary>
-    <div class="card-body">
-      <form id="session-form" class="row g-2">
-        <div class="col-md-4">
-          <label class="form-label" for="subject">Przedmiot</label>
-          <select class="form-select" id="subject" name="subject"></select>
-        </div>
-        <div class="col-md-8">
-          <label class="form-label" for="task">Zadanie</label>
-          <select class="form-select" id="task" name="task"></select>
-        </div>
-        <div class="col-md-3">
-          <label class="form-label" for="started-at">Początek</label>
-          <input class="form-control" id="started-at" type="datetime-local" name="started_at" required>
-        </div>
-        <div class="col-md-3">
-          <label class="form-label" for="ended-at">Koniec</label>
-          <input class="form-control" id="ended-at" type="datetime-local" name="ended_at" required>
-        </div>
-        <div class="col-md-6">
-          <label class="form-label" for="notes">Notatki (nieobowiązkowe)</label>
-          <input class="form-control" id="notes" name="notes">
-        </div>
-        <div class="col-12">
-          <button type="submit" class="btn btn-primary">Dodaj sesję</button>
-          <button type="button" class="btn btn-link cancel-edit d-none">Anuluj edycję</button>
-        </div>
-      </form>
-    </div>
-  </details>
-
-  <h2 class="h5">Historia nauki</h2>
-  <div class="table-responsive">
-    <table class="table bg-white align-middle">
-      <thead><tr><th>Początek</th><th>Minuty</th><th>Przedmiot</th><th>Zadanie</th><th>Notatki</th><th></th></tr></thead>
-      <tbody id="session-list"></tbody>
-    </table>
-  </div>
-  <button id="show-all" type="button" class="btn btn-link d-none"></button>
+      <div class="col-sm-6">
+        <label class="form-label" for="ended-at">Koniec</label>
+        <input class="form-control" id="ended-at" type="datetime-local" name="ended_at" required>
+      </div>
+      <div class="col-sm-5">
+        <label class="form-label" for="subject">Przedmiot</label>
+        <select class="form-select" id="subject" name="subject"></select>
+      </div>
+      <div class="col-sm-7">
+        <label class="form-label" for="task">Zadanie</label>
+        <select class="form-select" id="task" name="task"></select>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="notes">Notatki (nieobowiązkowe)</label>
+        <input class="form-control" id="notes" name="notes">
+      </div>
+      <div class="dialog-buttons">
+        <button type="button" class="btn btn-soft cancel">Anuluj</button>
+        <button type="submit" class="btn btn-primary">Dodaj sesję</button>
+      </div>
+    </form>
+  </dialog>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/sessions.js' %}?v=3"></script>
+  <script src="{% static 'js/sessions.js' %}?v=4"></script>
 {% endblock %}

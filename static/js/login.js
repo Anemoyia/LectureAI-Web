@@ -16,6 +16,8 @@ async function logIn(username, password) {
   }
 }
 
+document.querySelector(".switch").addEventListener("click", hideMessage);
+
 document.getElementById("login-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const { username, password } = Object.fromEntries(new FormData(event.target));

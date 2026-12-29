@@ -1,61 +1,63 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block title %}Cele{% endblock %}
+
 {% block content %}
-  <h1>Cele</h1>
-  <p>Cel to plan, który sobie stawiasz, np. „10 godzin nauki w tym tygodniu”.
-    <strong>Postęp liczy się sam:</strong></p>
-  <ul>
-    <li>godziny biorą się z zakładki <a href="/sessions/">Czas nauki</a>,</li>
-    <li>zadania liczą się, gdy w zakładce <a href="/tasks/">Zadania</a> ustawisz im status „Wykonane”.</li>
-  </ul>
-
-  <div class="card mb-4">
-    <div class="card-body">
-      <h2 class="h5 card-title" id="form-title">Nowy cel</h2>
-      <form id="goal-form" class="row g-2">
-        <div class="col-md-3">
-          <label class="form-label" for="goal-type">Chcę</label>
-          <select class="form-select" id="goal-type" name="goal_type">
-            <option value="study_minutes">uczyć się</option>
-            <option value="tasks_done">wykonać zadania</option>
-          </select>
-        </div>
-        <div class="col-md-2">
-          <label class="form-label" for="target" id="target-label">Ile godzin</label>
-          <input class="form-control" id="target" type="number" name="target_value" value="10" required>
-        </div>
-        <div class="col-md-3">
-          <label class="form-label" for="period">W ciągu</label>
-          <select class="form-select" id="period" name="period">
-            <option value="weekly">tygodnia</option>
-            <option value="monthly">miesiąca</option>
-          </select>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label" for="subject">Z przedmiotu</label>
-          <select class="form-select" id="subject" name="subject"></select>
-        </div>
-        <div class="col-md-3">
-          <label class="form-label" for="start-date">Licząc od dnia</label>
-          <input class="form-control" id="start-date" type="date" name="start_date" required>
-        </div>
-        <div class="col-md-9">
-          <label class="form-label" for="title">Własna nazwa (nieobowiązkowa)</label>
-          <input class="form-control" id="title" name="title" maxlength="200">
-        </div>
-        <div class="col-12">
-          <p id="preview" class="mb-2 fw-semibold"></p>
-          <button type="submit" class="btn btn-primary">Dodaj cel</button>
-          <button type="button" class="btn btn-link cancel-edit d-none">Anuluj edycję</button>
-        </div>
-      </form>
+  <header class="page-head">
+    <div>
+      <h1>Cele</h1>
+      <p>Cel to plan, np. „10 godzin nauki w tym tygodniu”. Postęp liczy się sam: godziny z zakładki
+        <a href="/sessions/">Czas nauki</a>, a zadania wtedy, gdy oznaczysz je jako wykonane w zakładce <a href="/tasks/">Zadania</a>.</p>
     </div>
-  </div>
+    <button id="add" type="button" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nowy cel</button>
+  </header>
 
-  <div id="goal-list"></div>
+  <div id="goal-list" class="goals"></div>
+
+  <dialog id="goal-dialog" aria-labelledby="form-title">
+    <h2 id="form-title">Nowy cel</h2>
+    <div class="alert d-none" role="alert"></div>
+    <form class="row g-3">
+      <div class="col-sm-5">
+        <label class="form-label" for="goal-type">Chcę</label>
+        <select class="form-select" id="goal-type" name="goal_type">
+          <option value="study_minutes">uczyć się</option>
+          <option value="tasks_done">wykonać zadania</option>
+        </select>
+      </div>
+      <div class="col-6 col-sm-3">
+        <label class="form-label" for="target" id="target-label">Ile godzin</label>
+        <input class="form-control" id="target" type="number" name="target_value" value="10" required>
+      </div>
+      <div class="col-6 col-sm-4">
+        <label class="form-label" for="period">W ciągu</label>
+        <select class="form-select" id="period" name="period">
+          <option value="weekly">tygodnia</option>
+          <option value="monthly">miesiąca</option>
+        </select>
+      </div>
+      <div class="col-sm-7">
+        <label class="form-label" for="subject">Z przedmiotu</label>
+        <select class="form-select" id="subject" name="subject"></select>
+      </div>
+      <div class="col-sm-5">
+        <label class="form-label" for="start-date">Licząc od dnia</label>
+        <input class="form-control" id="start-date" type="date" name="start_date" required>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="title">Własna nazwa (nieobowiązkowa)</label>
+        <input class="form-control" id="title" name="title" maxlength="200">
+      </div>
+      <div class="col-12"><p id="preview" class="preview"></p></div>
+      <div class="dialog-buttons">
+        <button type="button" class="btn btn-soft cancel">Anuluj</button>
+        <button type="submit" class="btn btn-primary">Dodaj cel</button>
+      </div>
+    </form>
+  </dialog>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/goals.js' %}?v=3"></script>
+  <script src="{% static 'js/goals.js' %}?v=4"></script>
 {% endblock %}

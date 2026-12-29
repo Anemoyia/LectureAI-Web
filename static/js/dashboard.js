@@ -1,9 +1,18 @@
 const period = document.getElementById("period");
 
-function compare(label, now, before) {
+function reportNumber(label, now, before, format = String) {
   const difference = now - before;
-  const sign = difference > 0 ? "+" : "";
-  return element("li", "", `${label}: ${now} (poprzednio ${before}, ${sign}${difference})`);
+  const box = element("div", "");
+  const change = element("div", "change");
+  if (difference === 0) change.append("tyle samo co poprzednio");
+  else {
+    change.append(
+      icon(difference > 0 ? "arrow-up-right" : "arrow-down-right"),
+      ` ${format(Math.abs(difference))} ${difference > 0 ? "więcej" : "mniej"} niż poprzednio`
+    );
+  }
+  box.append(element("div", "", label), element("div", "figure", format(now)), change);
+  return box;
 }
 
 async function loadReport() {
@@ -12,34 +21,33 @@ async function loadReport() {
   const { from, to, current, previous } = result.data;
   document.getElementById("report-range").textContent = `Od ${formatDay(from)} do ${formatDay(to)}`;
   document.getElementById("report").replaceChildren(
-    compare("Minuty nauki", current.minutes, previous.minutes),
-    compare("Sesje nauki", current.sessions, previous.sessions),
-    compare("Wykonane zadania", current.tasks_done, previous.tasks_done)
+    reportNumber("Czas nauki", current.minutes, previous.minutes, formatMinutes),
+    reportNumber("Sesje nauki", current.sessions, previous.sessions),
+    reportNumber("Wykonane zadania", current.tasks_done, previous.tasks_done)
   );
 }
 
-function chart(id, type, labels, values, label) {
-  new Chart(document.getElementById(id), {
-    type: type,
-    data: { labels: labels, datasets: [{ label: label, data: values }] },
-    options: type === "bar"
-      ? { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
-      : {},
-  });
+function showSubjects(names, totals, subjects) {
+  const box = document.getElementById("subjects");
+  const rows = names.map((name, i) => ({ name, minutes: totals[i] })).sort((a, b) => b.minutes - a.minutes);
+  box.replaceChildren(
+    ...rows.map(({ name, minutes }) => {
+      const row = barRow(name, formatMinutes(minutes), (minutes / rows[0].minutes) * 100);
+      row.style.setProperty("--color", subjects.find((subject) => subject.name === name)?.color ?? "");
+      return row;
+    })
+  );
+  if (!rows.length) box.append(emptyState("stopwatch", "Brak sesji z ostatnich 14 dni."));
 }
 
 async function loadCharts() {
-  const result = await api("/api/dashboard/");
-  if (!result.ok) return showError(result);
-  const data = result.data;
+  const [dashboard, subjects] = await Promise.all([api("/api/dashboard/"), getSubjects()]);
+  if (!dashboard.ok) return showError(dashboard);
+  const data = dashboard.data;
   const labels = data.days.map((day) => formatDay(day).slice(0, 5));
-  chart("minutes-chart", "bar", labels, data.minutes, "Minuty");
-  chart("tasks-chart", "bar", labels, data.tasks_done, "Zadania");
-  if (data.subjects.length) {
-    chart("subjects-chart", "doughnut", data.subjects, data.subject_minutes, "Minuty");
-  } else {
-    document.getElementById("no-subjects").classList.remove("d-none");
-  }
+  barChart("minutes-chart", labels, data.minutes, "Minuty");
+  barChart("tasks-chart", labels, data.tasks_done, "Zadania");
+  showSubjects(data.subjects, data.subject_minutes, subjects ?? []);
 }
 
 period.addEventListener("change", loadReport);

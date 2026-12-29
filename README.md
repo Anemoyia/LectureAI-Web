@@ -3,7 +3,7 @@
 Aplikacja webowa do organizacji nauki i zarządzania zadaniami (temat 2).
 Pomaga studentowi planować naukę, pilnować terminów i śledzić postępy.
 
-**Technologie:** Django, Django REST Framework, SQLite, drf-spectacular (Swagger UI), HTML, Bootstrap, JavaScript, Chart.js, pandas, scikit-learn.
+**Technologie:** Django, Django REST Framework, SQLite, drf-spectacular (Swagger UI), HTML, CSS, Bootstrap, Bootstrap Icons, JavaScript, Chart.js, pandas, scikit-learn.
 
 ## Funkcje
 
@@ -31,7 +31,7 @@ Pomaga studentowi planować naukę, pilnować terminów i śledzić postępy.
 ## Uruchomienie (Windows, PowerShell)
 
 Potrzebne: Python 3.12 lub nowszy i Git. Internet jest potrzebny także podczas
-działania, bo Bootstrap i Chart.js ładują się z sieci (CDN).
+działania, bo Bootstrap, jego ikony i Chart.js ładują się z sieci (CDN).
 
 ```powershell
 git clone https://github.com/Anemoyia/LectureAI-Web.git SmartStudy
@@ -88,5 +88,7 @@ Przed wystawieniem go w internecie trzeba to zmienić.
 - `accounts/` – rejestracja i logowanie
 - `study/` – przedmioty, zadania, sesje nauki, cele, ich API i analizy danych
 - `templates/` – strony HTML
-- `static/js/` – skrypty stron, a wspólne funkcje w `api.js` (zapytania do API) i `ui.js` (interfejs)
+- `static/css/style.css` – wygląd wszystkich stron, a na początku pliku kolory aplikacji
+- `static/js/` – skrypty stron, a wspólne funkcje w `api.js` (zapytania do API), `ui.js` (interfejs) i `charts.js` (wykresy)
+- `static/img/`, `static/fonts/` – logo, ilustracja i czcionka
 - `docs/` – dokumentacja etapów

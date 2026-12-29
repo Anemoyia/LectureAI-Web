@@ -4,45 +4,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SmartStudy</title>
+  <title>{% block title %}Start{% endblock %} – SmartStudy</title>
+  <link rel="icon" href="{% static 'img/logo.svg' %}" type="image/svg+xml">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{% static 'css/style.css' %}?v=4" rel="stylesheet">
 </head>
-<body class="bg-light" data-user-id="{% if user.is_authenticated %}{{ user.id }}{% endif %}">
+<body class="{% if user.is_authenticated %}with-sidebar{% endif %}" data-user-id="{% if user.is_authenticated %}{{ user.id }}{% endif %}">
   {% csrf_token %}
-  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-    <div class="container">
-      <a class="navbar-brand" href="/">SmartStudy</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Menu">
-        <span class="navbar-toggler-icon"></span>
+
+  <header class="topbar{% if user.is_authenticated %} d-lg-none{% endif %}">
+    <a class="brand" href="/"><img src="{% static 'img/logo.svg' %}" alt="" width="32" height="32">SmartStudy</a>
+    {% if user.is_authenticated %}
+      <button class="btn text-white" type="button" data-bs-toggle="offcanvas" data-bs-target="#menu" aria-controls="menu" aria-label="Menu">
+        <i class="bi bi-list fs-3" aria-hidden="true"></i>
       </button>
-      <div class="collapse navbar-collapse" id="menu">
-        <ul class="navbar-nav me-auto">
-          <li class="nav-item"><a class="nav-link{% if request.path|slice:":10" == "/subjects/" %} active fw-bold{% endif %}" href="/subjects/">Przedmioty</a></li>
-          <li class="nav-item"><a class="nav-link{% if request.path|slice:":7" == "/tasks/" %} active fw-bold{% endif %}" href="/tasks/">Zadania</a></li>
-          <li class="nav-item"><a class="nav-link{% if request.path|slice:":10" == "/sessions/" %} active fw-bold{% endif %}" href="/sessions/">Czas nauki</a></li>
-          <li class="nav-item"><a class="nav-link{% if request.path|slice:":7" == "/goals/" %} active fw-bold{% endif %}" href="/goals/">Cele</a></li>
-          <li class="nav-item"><a class="nav-link{% if request.path|slice:":10" == "/calendar/" %} active fw-bold{% endif %}" href="/calendar/">Kalendarz</a></li>
-          <li class="nav-item"><a class="nav-link{% if request.path|slice:":11" == "/dashboard/" %} active fw-bold{% endif %}" href="/dashboard/">Dashboard</a></li>
-          <li class="nav-item"><a class="nav-link{% if request.path|slice:":11" == "/analytics/" %} active fw-bold{% endif %}" href="/analytics/">Analizy</a></li>
-        </ul>
-        <div class="d-flex align-items-center gap-2 text-white">
-          {% if user.is_authenticated %}
-            <span>{{ user.username }}</span>
-            <button id="nav-logout" type="button" class="btn btn-outline-light btn-sm">Wyloguj</button>
-          {% else %}
-            <a class="btn btn-light btn-sm" href="/login/">Zaloguj się</a>
-          {% endif %}
-        </div>
+    {% elif request.path != "/login/" %}
+      <a class="btn btn-accent" href="/login/">Zaloguj się</a>
+    {% endif %}
+  </header>
+
+  {% if user.is_authenticated %}
+    <aside id="menu" class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" aria-label="Menu">
+      <a class="brand" href="/"><img src="{% static 'img/logo.svg' %}" alt="" width="32" height="32">SmartStudy</a>
+      <nav>
+        <a class="tab" href="/" {% if request.path == "/" %}aria-current="page"{% endif %}><i class="bi bi-house-door" aria-hidden="true"></i>Start</a>
+        <a class="tab" href="/subjects/" {% if "/subjects/" in request.path %}aria-current="page"{% endif %}><i class="bi bi-journals" aria-hidden="true"></i>Przedmioty</a>
+        <a class="tab" href="/tasks/" {% if "/tasks/" in request.path %}aria-current="page"{% endif %}><i class="bi bi-check2-square" aria-hidden="true"></i>Zadania</a>
+        <a class="tab" href="/sessions/" {% if "/sessions/" in request.path %}aria-current="page"{% endif %}><i class="bi bi-stopwatch" aria-hidden="true"></i>Czas nauki</a>
+        <a class="tab" href="/goals/" {% if "/goals/" in request.path %}aria-current="page"{% endif %}><i class="bi bi-bullseye" aria-hidden="true"></i>Cele</a>
+        <a class="tab" href="/calendar/" {% if "/calendar/" in request.path %}aria-current="page"{% endif %}><i class="bi bi-calendar3" aria-hidden="true"></i>Kalendarz</a>
+        <a class="tab" href="/dashboard/" {% if "/dashboard/" in request.path %}aria-current="page"{% endif %}><i class="bi bi-bar-chart" aria-hidden="true"></i>Dashboard</a>
+        <a class="tab" href="/analytics/" {% if "/analytics/" in request.path %}aria-current="page"{% endif %}><i class="bi bi-graph-up-arrow" aria-hidden="true"></i>Analizy</a>
+      </nav>
+      <div class="sidebar-user">
+        <span class="text-truncate"><i class="bi bi-person-circle me-2" aria-hidden="true"></i>{{ user.username }}</span>
+        <button id="nav-logout" type="button" class="btn btn-sm btn-outline-light">Wyloguj</button>
       </div>
-    </div>
-  </nav>
-  <main class="container py-4">
-    <div id="message" class="alert d-none" role="alert"></div>
-    {% block content %}{% endblock %}
-  </main>
+    </aside>
+  {% endif %}
+
+  {% block page %}
+    <main class="page">
+      <div class="content">{% block content %}{% endblock %}</div>
+      <div class="toast-area"><div id="message" class="alert d-none" role="alert"></div></div>
+    </main>
+  {% endblock %}
+
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="{% static 'js/api.js' %}?v=3"></script>
-  <script src="{% static 'js/ui.js' %}?v=3"></script>
+  <script src="{% static 'js/api.js' %}?v=4"></script>
+  <script src="{% static 'js/ui.js' %}?v=4"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

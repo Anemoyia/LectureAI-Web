@@ -1,42 +1,53 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block title %}Przedmioty{% endblock %}
+
 {% block content %}
-  <h1>Przedmioty</h1>
-  <p>Zacznij tutaj: dodaj przedmioty, których się uczysz. Do nich przypisujesz potem zadania, czas nauki i cele.</p>
-
-  <div class="card mb-4">
-    <div class="card-body">
-      <h2 class="h5 card-title" id="form-title">Nowy przedmiot</h2>
-      <form id="subject-form" class="row g-2">
-        <div class="col-md-4">
-          <label class="form-label" for="name">Nazwa</label>
-          <input class="form-control" id="name" name="name" maxlength="120" required>
-        </div>
-        <div class="col-md-6">
-          <label class="form-label" for="description">Opis (nieobowiązkowy)</label>
-          <input class="form-control" id="description" name="description">
-        </div>
-        <div class="col-md-2">
-          <label class="form-label" for="color">Kolor</label>
-          <input class="form-control form-control-color w-100" id="color" type="color" name="color" value="#0d6efd">
-        </div>
-        <div class="col-12">
-          <button type="submit" class="btn btn-primary">Dodaj przedmiot</button>
-          <button type="button" class="btn btn-link cancel-edit d-none">Anuluj edycję</button>
-        </div>
-      </form>
+  <header class="page-head">
+    <div>
+      <h1>Przedmioty</h1>
+      <p>Zacznij tutaj: dodaj przedmioty, których się uczysz. Do nich przypisujesz potem zadania, czas nauki i cele.</p>
     </div>
-  </div>
+    <button id="add" type="button" class="btn btn-primary"><i class="bi bi-plus-lg" aria-hidden="true"></i> Nowy przedmiot</button>
+  </header>
 
-  <div class="table-responsive">
-    <table class="table bg-white align-middle">
-      <thead><tr><th>Nazwa</th><th>Opis</th><th></th></tr></thead>
-      <tbody id="subject-list"></tbody>
-    </table>
-  </div>
+  <div id="subject-list" class="notebooks"></div>
+
+  <dialog id="subject-dialog" aria-labelledby="form-title">
+    <h2 id="form-title">Nowy przedmiot</h2>
+    <div class="alert d-none" role="alert"></div>
+    <form class="row g-3">
+      <div class="col-sm-9">
+        <label class="form-label" for="name">Nazwa</label>
+        <input class="form-control" id="name" name="name" maxlength="120" required>
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label" for="color">Kolor</label>
+        <input class="form-control form-control-color w-100" id="color" type="color" name="color" list="colors">
+        <datalist id="colors">
+          <option value="#257de0"></option>
+          <option value="#f47230"></option>
+          <option value="#00a386"></option>
+          <option value="#e39b00"></option>
+          <option value="#e0659a"></option>
+          <option value="#2e8b3d"></option>
+          <option value="#6a4ce2"></option>
+          <option value="#d94141"></option>
+        </datalist>
+      </div>
+      <div class="col-12">
+        <label class="form-label" for="description">Opis (nieobowiązkowy)</label>
+        <input class="form-control" id="description" name="description">
+      </div>
+      <div class="dialog-buttons">
+        <button type="button" class="btn btn-soft cancel">Anuluj</button>
+        <button type="submit" class="btn btn-primary">Dodaj przedmiot</button>
+      </div>
+    </form>
+  </dialog>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/subjects.js' %}?v=3"></script>
+  <script src="{% static 'js/subjects.js' %}?v=4"></script>
 {% endblock %}

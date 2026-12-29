@@ -1,43 +1,55 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block content %}
-  <h1>Dashboard</h1>
-  <p>Podsumowanie twojej nauki: ile czasu poświęcasz, na które przedmioty i ile zadań kończysz.
-    Dane biorą się z zakładek <a href="/sessions/">Czas nauki</a> i <a href="/tasks/">Zadania</a>.</p>
+{% block title %}Dashboard{% endblock %}
 
-  <div class="card mb-4">
-    <div class="card-body">
-      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-        <h2 class="h5 card-title mb-0">Raport postępów</h2>
-        <select id="period" class="form-select w-auto" aria-label="Okres raportu">
-          <option value="week">Ostatnie 7 dni</option>
-          <option value="month">Ostatnie 30 dni</option>
-        </select>
-      </div>
-      <p id="report-range" class="text-muted mb-2"></p>
-      <ul id="report" class="mb-0"></ul>
+{% block content %}
+  <header class="page-head">
+    <div>
+      <h1>Dashboard</h1>
+      <p>Ile czasu poświęcasz na naukę, na które przedmioty i ile zadań kończysz.
+        Dane biorą się z zakładek <a href="/sessions/">Czas nauki</a> i <a href="/tasks/">Zadania</a>.</p>
     </div>
-  </div>
+  </header>
+
+  <section class="board panel report mb-4">
+    <div class="report-head">
+      <div>
+        <h2>Raport postępów</h2>
+        <p id="report-range" class="mb-0"></p>
+      </div>
+      <select id="period" class="form-select" aria-label="Okres raportu">
+        <option value="week">Ostatnie 7 dni</option>
+        <option value="month">Ostatnie 30 dni</option>
+      </select>
+    </div>
+    <div id="report" class="report-numbers"></div>
+  </section>
 
   <div class="row g-4">
-    <div class="col-lg-8"><div class="card"><div class="card-body">
-      <h2 class="h5">Minuty nauki, ostatnie 14 dni</h2>
-      <canvas id="minutes-chart"></canvas>
-    </div></div></div>
-    <div class="col-lg-4"><div class="card"><div class="card-body">
-      <h2 class="h5">Podział na przedmioty</h2>
-      <canvas id="subjects-chart"></canvas>
-      <p id="no-subjects" class="text-muted d-none">Brak sesji z ostatnich 14 dni.</p>
-    </div></div></div>
-    <div class="col-12"><div class="card"><div class="card-body">
-      <h2 class="h5">Wykonane zadania, ostatnie 14 dni</h2>
-      <canvas id="tasks-chart" height="80"></canvas>
-    </div></div></div>
+    <div class="col-xl-7">
+      <section class="card h-100"><div class="card-body">
+        <h2>Minuty nauki, ostatnie 14 dni</h2>
+        <div class="chart"><canvas id="minutes-chart"></canvas></div>
+      </div></section>
+    </div>
+    <div class="col-xl-5">
+      <section class="card h-100"><div class="card-body">
+        <h2>Na co idzie czas, ostatnie 14 dni</h2>
+        <div id="subjects" class="bars"></div>
+      </div></section>
+    </div>
+    <div class="col-12">
+      <section class="card"><div class="card-body">
+        <h2>Wykonane zadania, ostatnie 14 dni</h2>
+        <div class="chart chart-low"><canvas id="tasks-chart"></canvas></div>
+      </div></section>
+    </div>
   </div>
 {% endblock %}
 
 {% block scripts %}
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-  <script src="{% static 'js/dashboard.js' %}?v=3"></script>
+  <script src="{% static 'js/charts.js' %}?v=4"></script>
+  <script src="{% static 'js/dashboard.js' %}?v=4"></script>
 {% endblock %}

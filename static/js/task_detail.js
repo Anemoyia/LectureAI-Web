@@ -1,16 +1,15 @@
-const card = document.getElementById("detail");
+const page = document.getElementById("detail");
 const back = document.getElementById("back");
 
 const month = new URLSearchParams(location.search).get("month");
 if (month) {
   back.href = "/calendar/?month=" + encodeURIComponent(month);
-  back.textContent = "← Wróć do kalendarza";
+  back.querySelector("span").textContent = "Wróć do kalendarza";
 }
 
-function showFields(task, subjectName) {
+function showFields(task, subject) {
   const values = {
-    "Przedmiot": subjectName,
-    "Opis": task.description || "–",
+    "Przedmiot": subjectTag(subject),
     "Termin": formatDateTime(task.due_date) + (task.is_overdue ? " (po terminie)" : ""),
     "Priorytet": PRIORITY[task.priority],
     "Status": STATUS[task.status],
@@ -19,35 +18,34 @@ function showFields(task, subjectName) {
     "Wykonane": formatDateTime(task.completed_at),
   };
   document.getElementById("fields").replaceChildren(
-    ...Object.entries(values).flatMap(([label, value]) => [
-      element("dt", "col-sm-3", label),
-      element("dd", "col-sm-9", value),
-    ])
+    ...Object.entries(values).flatMap(([label, value]) => {
+      const field = element("dd", "");
+      field.append(value);
+      return [element("dt", "", label), field];
+    })
   );
 }
 
 function showSessions(sessions) {
   const total = sessions.reduce((sum, session) => sum + session.duration_minutes, 0);
-  document.getElementById("study-total").textContent = sessions.length
-    ? `Razem: ${formatMinutes(total)}`
-    : "Nie ma jeszcze zapisanych sesji nauki dla tego zadania.";
-  document.getElementById("sessions").replaceChildren(
+  document.getElementById("study-total").textContent = formatMinutes(total);
+  const list = document.getElementById("sessions");
+  list.replaceChildren(
     ...sessions.map((session) => {
-      const notes = session.notes ? `, ${session.notes}` : "";
-      return element("li", "", `${formatDateTime(session.started_at)}: ${formatMinutes(session.duration_minutes)}${notes}`);
+      const item = element("li", "", `${formatDateTime(session.started_at)}, ${formatMinutes(session.duration_minutes)}`);
+      if (session.notes) item.append(element("div", "text-muted", session.notes));
+      return item;
     })
   );
+  if (!sessions.length) list.append(emptyState("stopwatch", "Nie ma jeszcze zapisanych sesji nauki dla tego zadania."));
 }
 
 function showActions(task) {
-  const actions = document.getElementById("actions");
-  actions.replaceChildren();
-  if (task.status !== "done") {
-    actions.append(button("Zrobione", "btn-success", () => markDone(task)));
-  }
-  const edit = element("a", "btn btn-sm btn-outline-primary me-1 mb-1", "Edytuj");
+  const edit = element("a", "btn btn-soft", "Edytuj");
   edit.href = `/tasks/?edit=${task.id}`;
-  actions.append(edit, button("Usuń", "btn-outline-danger", () => remove(task)));
+  const actions = document.getElementById("actions");
+  actions.replaceChildren(edit, button("Usuń", "btn-outline-danger", () => remove(task)));
+  if (task.status !== "done") actions.prepend(button("Zrobione", "btn-primary", () => markDone(task)));
 }
 
 async function markDone(task) {
@@ -65,7 +63,7 @@ async function remove(task) {
 }
 
 async function loadTask() {
-  const result = await api(`/api/tasks/${card.dataset.id}/`);
+  const result = await api(`/api/tasks/${page.dataset.id}/`);
   if (!result.ok) return showError(result);
   const task = result.data;
   const [subject, sessions] = await Promise.all([
@@ -74,10 +72,11 @@ async function loadTask() {
   ]);
 
   document.getElementById("title").textContent = task.title;
+  document.getElementById("description").textContent = task.description;
   showActions(task);
-  showFields(task, subject.ok ? subject.data.name : "–");
+  showFields(task, subject.ok ? subject.data : null);
   showSessions(sessions.ok ? sessions.data : []);
-  card.classList.remove("d-none");
+  page.classList.remove("d-none");
 }
 
 loadTask();

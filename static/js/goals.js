@@ -1,9 +1,10 @@
-const form = document.getElementById("goal-form");
+const dialog = document.getElementById("goal-dialog");
+const form = dialog.querySelector("form");
 const list = document.getElementById("goal-list");
 const target = form.elements.target_value;
-const editor = createEditor(form, document.getElementById("form-title"), resetDefaults);
+const editor = createEditor(dialog, resetDefaults);
 
-let subjectNames = {};
+let subjects = new Map();
 
 const countsTime = (goal) => goal.goal_type === "study_minutes";
 const hours = (minutes) => (minutes / 60).toLocaleString("pl-PL", { maximumFractionDigits: 2 });
@@ -16,7 +17,7 @@ function readForm() {
 }
 
 function autoTitle(goal) {
-  const subject = goal.subject ? subjectNames[goal.subject] : "wszystkie przedmioty";
+  const subject = subjects.get(Number(goal.subject))?.name ?? "wszystkie przedmioty";
   const amount = countsTime(goal)
     ? `Godziny nauki: ${hours(goal.target_value)}`
     : `Zadania do wykonania: ${goal.target_value}`;
@@ -44,18 +45,19 @@ function edit(goal) {
   form.elements.subject.value = goal.subject ?? "";
   target.value = countsTime(goal) ? Number((goal.target_value / 60).toFixed(2)) : goal.target_value;
   updateForm();
-  editor.start(goal.id, goal.title);
+  editor.edit(goal.id, goal.title);
 }
 
 async function save() {
+  const { id } = editor;
   const data = readForm();
   data.title = data.title.trim() || autoTitle(data);
-  const result = editor.id
-    ? await api(`/api/goals/${editor.id}/`, "PATCH", data)
+  const result = id
+    ? await api(`/api/goals/${id}/`, "PATCH", data)
     : await api("/api/goals/", "POST", data);
   if (!result.ok) return showError(result);
-  showMessage(editor.id ? "Zapisano zmiany." : "Dodano cel.");
-  editor.stop();
+  editor.close();
+  showMessage(id ? "Zapisano zmiany." : "Dodano cel.");
   loadGoals();
 }
 
@@ -63,65 +65,60 @@ async function remove(goal) {
   if (!confirm(`Usunąć cel „${goal.title}”?`)) return;
   const result = await api(`/api/goals/${goal.id}/`, "DELETE");
   if (!result.ok) return showError(result);
-  if (editor.id === goal.id) editor.stop();
+  showMessage("Usunięto cel.");
   loadGoals();
 }
 
 function describe(goal, progress) {
-  const text = countsTime(goal)
-    ? `Czas nauki: ${hours(progress.done)} z ${hours(progress.target)} godz.`
-    : `Wykonane zadania: ${progress.done} z ${progress.target}`;
-  return `${text} (${progress.percent}%)`;
+  return countsTime(goal)
+    ? `${hours(progress.done)} z ${hours(progress.target)} godz. nauki`
+    : `${progress.done} z ${progress.target} zadań`;
 }
 
 function state(goal, progress) {
-  if (progress.done >= progress.target) return ["Osiągnięty", "bg-success", "Brawo, cel wykonany."];
-  if (today() < goal.start_date) return ["Zaplanowany", "bg-secondary", `Zacznie się ${formatDay(goal.start_date)}.`];
-  if (today() > progress.last_day) return ["Nieosiągnięty", "bg-danger", "Czas minął."];
+  if (progress.done >= progress.target) return ["Osiągnięty", "reached", "Brawo, cel wykonany."];
+  if (today() < goal.start_date) return ["Zaplanowany", "planned", `Zacznie się ${formatDay(goal.start_date)}.`];
+  if (today() > progress.last_day) return ["Nieosiągnięty", "missed", "Czas minął."];
   const missing = countsTime(goal)
     ? `Do zrobienia zostało ${hours(progress.target - progress.done)} godz.`
     : `Liczba zadań do zrobienia: ${progress.target - progress.done}.`;
-  const left = Math.round((new Date(progress.last_day) - new Date(today())) / 86400000) + 1;
-  return ["W trakcie", "bg-primary", `${missing} Dni do końca (z dzisiejszym): ${left}.`];
+  return ["W trakcie", "active", `${missing} Dni do końca (z dzisiejszym): ${daysFromToday(progress.last_day) + 1}.`];
 }
 
 function goalCard(goal, progress) {
-  const card = element("div", "card mb-3");
-  const body = element("div", "card-body");
-  const heading = element("h2", "h5 card-title", goal.title + " ");
-  const actions = [
-    button("Edytuj", "btn-outline-primary", () => edit(goal)),
-    button("Usuń", "btn-outline-danger", () => remove(goal)),
-  ];
-  body.append(heading);
+  const card = element("article", "card goal");
+  const text = element("div", "goal-text");
+  const footer = element("div", "goal-footer");
+  text.append(element("h2", "", goal.title));
 
   if (progress) {
-    const [label, color, hint] = state(goal, progress);
-    const subject = subjectNames[goal.subject] ?? "Wszystkie przedmioty";
-    heading.append(element("span", "badge " + color, label));
-
-    const bar = element("div", "progress mb-2");
-    const fill = element("div", "progress-bar " + color);
-    fill.style.width = progress.percent + "%";
-    bar.append(fill);
-
-    body.append(
-      element("p", "text-muted mb-2", `${subject}, od ${formatDay(goal.start_date)} do ${formatDay(progress.last_day)}`),
-      element("p", "mb-1", describe(goal, progress)),
-      bar,
-      element("p", "mb-2", hint)
+    const [label, style, hint] = state(goal, progress);
+    const subject = element("div", "text-muted");
+    subject.append(goal.subject ? subjectTag(subjects.get(goal.subject)) : "Wszystkie przedmioty");
+    text.append(
+      element("span", "goal-state " + style, label),
+      element("p", "fw-semibold", describe(goal, progress)),
+      element("p", "", hint),
+      subject,
+      element("div", "text-muted", `od ${formatDay(goal.start_date)} do ${formatDay(progress.last_day)}`)
     );
-    if (label === "W trakcie") {
-      const link = element("a", "btn btn-sm btn-outline-success mb-1", countsTime(goal) ? "Włącz stoper" : "Przejdź do zadań");
+    card.append(ring(progress.percent));
+    if (style === "active") {
+      const link = element("a", "btn btn-soft", countsTime(goal) ? "Włącz stoper" : "Przejdź do zadań");
       link.href = countsTime(goal) ? "/sessions/" : "/tasks/";
-      actions.push(link);
+      footer.append(link);
     }
   } else {
-    body.append(element("p", "text-danger", "Nie udało się policzyć postępu. Odśwież stronę."));
+    text.append(element("p", "text-danger", "Nie udało się policzyć postępu. Odśwież stronę."));
   }
 
-  body.append(...actions);
-  card.append(body);
+  const buttons = element("div", "ms-auto");
+  buttons.append(
+    iconButton("pencil", "Edytuj", () => edit(goal)),
+    iconButton("trash", "Usuń", () => remove(goal), "danger")
+  );
+  footer.append(buttons);
+  card.append(text, footer);
   return card;
 }
 
@@ -131,24 +128,19 @@ async function loadGoals() {
   const goals = result.data.sort((a, b) => b.start_date.localeCompare(a.start_date));
   const progress = await Promise.all(goals.map((goal) => api(`/api/goals/${goal.id}/progress/`)));
   list.replaceChildren(...goals.map((goal, i) => goalCard(goal, progress[i].ok ? progress[i].data : null)));
-  if (!goals.length) list.textContent = "Nie masz jeszcze celów. Dodaj pierwszy w formularzu powyżej.";
+  if (!goals.length) list.append(emptyState("bullseye", "Nie masz jeszcze celów. Dodaj pierwszy przyciskiem „Nowy cel”."));
 }
 
 async function loadSubjects() {
-  const result = await api("/api/subjects/");
-  if (!result.ok) {
-    showError(result);
-    return false;
-  }
-  form.elements.subject.replaceChildren(new Option("Wszystkie przedmioty", ""));
-  for (const subject of result.data) {
-    subjectNames[subject.id] = subject.name;
-    form.elements.subject.add(new Option(subject.name, subject.id));
-  }
+  const data = await getSubjects();
+  if (!data) return false;
+  subjects = new Map(data.map((subject) => [subject.id, subject]));
+  fillSubjects(form.elements.subject, data, "Wszystkie przedmioty");
   resetDefaults();
   return true;
 }
 
+document.getElementById("add").addEventListener("click", editor.add);
 form.addEventListener("input", updateForm);
 form.addEventListener("submit", (event) => {
   event.preventDefault();

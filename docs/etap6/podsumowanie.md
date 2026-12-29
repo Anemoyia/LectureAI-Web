@@ -19,13 +19,17 @@ dokumentacji. Instrukcja uruchomienia jest w [README](../../README.md).
 
 ## Interfejs
 
+- nowy wygląd: boczne menu, własne kolory, czcionka, logo i ikony ([opis](../etap4/frontend.md#wygląd))
+- strona główna po zalogowaniu: nauka z 7 dni, najbliższe zadania i bieżące cele
+- zadania w grupach: po terminie, dzisiaj, najbliższe 7 dni, później, bez terminu, wykonane
+- historia nauki podzielona na dni, z sumą czasu dla każdego dnia
 - własny szacunek czasu przy zadaniu, porównywany później z rzeczywistym czasem nauki
 - strona zadania z listą sesji oraz przyciskami „Zrobione”, „Edytuj” i „Usuń”
-- widoczny tryb edycji z przyciskiem „Anuluj edycję”
-- filtr priorytetu, czyszczenie filtrów, a niewykonane zadania na początku listy
+- dodawanie i edycja w oknach, więc lista jest od razu widoczna
+- filtr priorytetu i czyszczenie filtrów
 - etykiety przy wszystkich polach formularzy
 - komunikaty, co zrobić, gdy nie ma jeszcze danych
-- tabele i kalendarz przewijane na telefonie
+- wygodny widok na telefonie: wysuwane menu i kalendarz jako lista dni
 - automatyczne logowanie po rejestracji i powrót na wybraną stronę po zalogowaniu
 
 ## API
@@ -50,7 +54,7 @@ dokumentacji. Instrukcja uruchomienia jest w [README](../../README.md).
 | Data Science | brak danych, mediana, model, produktywność, najlepsze pory, dane przykładowe |
 | Dokumentacja | pola w Swaggerze zgodne z prawdziwymi odpowiedziami |
 
-Strony sprawdzono też w przeglądarce Chrome na szerokim ekranie i w szerokości telefonu (390 px).
+Strony sprawdzono też w przeglądarce Chrome, od szerokości telefonu (320 px) do szerokiego ekranu.
 
 ## Wymagania i miejsce w projekcie
 
@@ -58,7 +62,7 @@ Strony sprawdzono też w przeglądarce Chrome na szerokim ekranie i w szerokośc
 |---|---|
 | API w JSON, CRUD, walidacja, kody HTTP | `study/views.py`, `study/serializers.py`, [Etap 2](../etap2/endpointy.md) |
 | Baza relacyjna i ORM | `study/models.py`, [schemat](../etap1/schemat_bazy.md) |
-| Frontend z Bootstrapem i Fetch API | `templates/`, `static/js/`, [Etap 4](../etap4/frontend.md) |
+| Frontend z Bootstrapem i Fetch API | `templates/`, `static/`, [Etap 4](../etap4/frontend.md) |
 | Wyszukiwanie i filtrowanie | `/tasks/`, [Etap 3](../etap3/funkcjonalnosci.md) |
 | Czas nauki, kalendarz, cele, raporty, dashboard | [Etap 5](../etap5/rozszerzenia.md) |
 | Dokumentacja API | `/api/docs/` |
@@ -67,6 +71,6 @@ Strony sprawdzono też w przeglądarce Chrome na szerokim ekranie i w szerokośc
 ## Znane ograniczenia
 
 - Projekt działa w trybie deweloperskim z bazą SQLite.
-- Bootstrap i Chart.js ładują się z sieci, więc bez internetu strony tracą wygląd i wykresy.
+- Bootstrap, jego ikony i Chart.js ładują się z sieci, więc bez internetu strony tracą część wyglądu i wykresy.
 - Nie ma odzyskiwania hasła przez e-mail.
 - Stoper jest zapisany w przeglądarce, więc nie przechodzi na inne urządzenie.

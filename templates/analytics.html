@@ -1,20 +1,26 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block content %}
-  <h1>Analizy</h1>
-  <p>Wnioski z twoich danych: ile może zająć nowe zadanie, kiedy uczysz się najwięcej i ile zadań kończysz na godzinę.
-    Im więcej zapisanych sesji i wykonanych zadań, tym bardziej można im ufać.</p>
+{% block title %}Analizy{% endblock %}
 
-  <div class="card mb-4"><div class="card-body">
-    <h2 class="h5">Ile zajmie nowe zadanie?</h2>
+{% block content %}
+  <header class="page-head">
+    <div>
+      <h1>Analizy</h1>
+      <p>Wnioski z twoich danych: ile może zająć nowe zadanie, kiedy uczysz się najwięcej i ile zadań kończysz na godzinę.
+        Im więcej zapisanych sesji i wykonanych zadań, tym bardziej można im ufać.</p>
+    </div>
+  </header>
+
+  <section class="board panel mb-4">
+    <h2>Ile zajmie nowe zadanie?</h2>
     <p id="no-subjects" class="d-none mb-0">Najpierw <a href="/subjects/">dodaj przedmiot</a>, a potem zadania i czas nauki.</p>
-    <form id="estimate-form" class="row g-2">
-      <div class="col-md-3">
+    <form id="estimate-form" class="row g-3 align-self-stretch">
+      <div class="col-sm-6 col-xl-3">
         <label class="form-label" for="subject">Przedmiot</label>
         <select class="form-select" id="subject" name="subject" required></select>
       </div>
-      <div class="col-md-2">
+      <div class="col-sm-6 col-xl-2">
         <label class="form-label" for="priority">Priorytet</label>
         <select class="form-select" id="priority" name="priority">
           <option value="low">Niski</option>
@@ -22,51 +28,69 @@
           <option value="high">Wysoki</option>
         </select>
       </div>
-      <div class="col-md-5">
+      <div class="col-xl-5">
         <label class="form-label" for="description">Opis zadania</label>
-        <input class="form-control" id="description" name="description">
+        <input class="form-control" id="description" name="description" placeholder="np. Zadania 1-15 z listy">
       </div>
-      <div class="col-md-2 d-flex align-items-end">
-        <button type="submit" class="btn btn-primary w-100">Oszacuj</button>
+      <div class="col-xl-2 d-flex align-items-end">
+        <button type="submit" class="btn btn-accent w-100">Oszacuj</button>
       </div>
     </form>
-    <p id="estimate-result" class="h5 mt-3"></p>
-    <p id="estimate-details" class="text-muted mb-0"></p>
-  </div></div>
-
-  <div class="card mb-4"><div class="card-body">
-    <h2 class="h5">Kiedy uczysz się najlepiej?</h2>
-    <p id="best" class="lead mb-0"></p>
-    <div id="best-charts" class="d-none">
-      <div class="row">
-        <div class="col-md-7"><canvas id="weekday-chart"></canvas></div>
-        <div class="col-md-5"><canvas id="daypart-chart"></canvas></div>
-      </div>
-      <p class="text-muted mb-0">Najlepszy dzień i pora to te z największą łączną liczbą minut nauki.</p>
+    <div id="estimate" class="d-none mt-4">
+      <p id="estimate-result" class="figure"></p>
+      <p id="estimate-details" class="mt-2 mb-0"></p>
     </div>
-  </div></div>
+  </section>
 
-  <div class="card"><div class="card-body">
-    <h2 class="h5">Produktywność: wykonane zadania na godzinę nauki</h2>
+  <section class="card mb-4"><div class="card-body">
+    <h2>Kiedy uczysz się najlepiej?</h2>
+    <p id="no-best" class="d-none mb-0">Za mało danych. Zapisz co najmniej 5 sesji nauki.</p>
+    <p id="best" class="figure mb-3 d-none"></p>
+    <div id="best-charts" class="d-none">
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <h3>Minuty nauki w dniach tygodnia</h3>
+          <div class="chart"><canvas id="weekday-chart"></canvas></div>
+        </div>
+        <div class="col-lg-5">
+          <h3>Czas nauki w porach dnia</h3>
+          <div id="day-parts" class="bars"></div>
+        </div>
+      </div>
+      <p class="text-muted mt-3 mb-0">Najlepszy dzień i pora to te z największą łączną liczbą minut nauki.</p>
+    </div>
+  </div></section>
+
+  <section class="card"><div class="card-body">
+    <h2 class="mb-3">Produktywność: wykonane zadania na godzinę nauki</h2>
     <p id="no-productivity" class="d-none mb-0">Za mało danych. Zapisz <a href="/sessions/">czas nauki</a>
       i oznacz pierwsze <a href="/tasks/">zadanie</a> jako wykonane.</p>
     <div id="productivity">
-      <p class="text-muted mb-2">Wykres: ostatnie 8 tygodni, bieżący jeszcze trwa. Brak słupka to tydzień bez nauki albo bez wykonanych zadań.</p>
-      <canvas id="weeks-chart" height="90"></canvas>
-      <p class="text-muted mt-3 mb-2">Tabela: cały okres. Kreska oznacza, że nie da się policzyć wyniku, bo brakuje sesji nauki.</p>
-      <div class="table-responsive">
-        <table class="table">
-          <thead><tr><th>Przedmiot</th><th>Godziny</th><th>Wykonane</th><th>Zadań na godzinę</th></tr></thead>
-          <tbody id="subjects"></tbody>
-        </table>
+      <div class="row g-4">
+        <div class="col-xl-6">
+          <h3>Ostatnie 8 tygodni</h3>
+          <div class="chart"><canvas id="weeks-chart"></canvas></div>
+          <p class="text-muted mt-2 mb-0">Data to pierwszy dzień tygodnia, a ostatni tydzień jeszcze trwa. Brak słupka to tydzień bez nauki albo bez wykonanych zadań.</p>
+        </div>
+        <div class="col-xl-6">
+          <h3>Przedmioty, cały okres</h3>
+          <div class="table-responsive">
+            <table class="table numbers">
+              <thead><tr><th>Przedmiot</th><th>Godziny</th><th>Wykonane</th><th>Zadań na godzinę</th></tr></thead>
+              <tbody id="subjects"></tbody>
+            </table>
+          </div>
+          <p class="text-muted mb-0">Kreska oznacza, że brakuje sesji nauki, więc wyniku nie da się policzyć.</p>
+        </div>
       </div>
-      <p class="text-muted mb-0">Wyższy wynik to więcej ukończonych zadań w tym samym czasie. Trudne przedmioty mogą mieć
+      <p class="mt-3 mb-0">Wyższy wynik to więcej ukończonych zadań w tym samym czasie. Trudne przedmioty mogą mieć
         niższy wynik i to nie musi oznaczać gorszej nauki.</p>
     </div>
-  </div></div>
+  </div></section>
 {% endblock %}
 
 {% block scripts %}
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-  <script src="{% static 'js/analytics.js' %}?v=3"></script>
+  <script src="{% static 'js/charts.js' %}?v=4"></script>
+  <script src="{% static 'js/analytics.js' %}?v=4"></script>
 {% endblock %}

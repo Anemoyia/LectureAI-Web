@@ -1,4 +1,5 @@
 const days = document.getElementById("days");
+let subjects = new Map();
 
 function isoDay(date) {
   const two = (n) => String(n).padStart(2, "0");
@@ -15,10 +16,12 @@ function startMonth() {
 let shown = startMonth();
 
 function taskLink(task, month) {
-  const color = task.status === "done" ? "success" : task.is_overdue ? "danger" : "primary";
-  const link = element("a", `badge bg-${color} d-block text-start text-truncate mt-1 text-decoration-none`, task.title);
+  const link = element("a", "event", task.title);
+  link.classList.toggle("done", task.status === "done");
+  link.classList.toggle("overdue", task.is_overdue);
   link.href = `/tasks/${task.id}/?month=${month}`;
   link.title = task.title;
+  link.style.setProperty("--color", subjects.get(task.subject)?.color ?? "");
   return link;
 }
 
@@ -34,19 +37,23 @@ async function draw() {
   if (first !== shown) return;
   if (!result.ok) return showError(result);
 
+  document.getElementById("no-tasks").classList.toggle("d-none", result.data.length > 0);
   days.replaceChildren();
   let row = days.insertRow();
   for (let i = 0; i < (first.getDay() + 6) % 7; i++) row.insertCell();
 
   for (let day = 1; day <= last.getDate(); day++) {
     if (row.cells.length === 7) row = days.insertRow();
-    const date = isoDay(new Date(first.getFullYear(), first.getMonth(), day));
+    const date = new Date(first.getFullYear(), first.getMonth(), day);
+    const tasks = result.data.filter((task) => isoDay(new Date(task.due_date)) === isoDay(date));
     const cell = row.insertCell();
-    cell.style.height = "90px";
-    cell.append(element("div", date === today() ? "badge bg-dark" : "", day));
-    for (const task of result.data.filter((t) => isoDay(new Date(t.due_date)) === date)) {
-      cell.append(taskLink(task, month));
-    }
+    cell.className = tasks.length ? "day busy" : "day";
+    cell.classList.toggle("today", isoDay(date) === today());
+    cell.append(
+      element("span", "day-number", day),
+      element("span", "day-name", date.toLocaleDateString("pl-PL", { weekday: "long" }))
+    );
+    cell.append(...tasks.map((task) => taskLink(task, month)));
   }
   while (row.cells.length < 7) row.insertCell();
 }
@@ -59,4 +66,8 @@ function move(months) {
 document.getElementById("prev").addEventListener("click", () => move(-1));
 document.getElementById("next").addEventListener("click", () => move(1));
 
-draw();
+getSubjects().then((data) => {
+  if (!data) return;
+  subjects = new Map(data.map((subject) => [subject.id, subject]));
+  draw();
+});

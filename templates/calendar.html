@@ -1,27 +1,34 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block title %}Kalendarz{% endblock %}
+
 {% block content %}
-  <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-    <button id="prev" type="button" class="btn btn-outline-primary">&larr; Poprzedni</button>
-    <h1 id="month" class="h3 mb-0 col-12 col-md-auto order-first order-md-0"></h1>
-    <button id="next" type="button" class="btn btn-outline-primary">Następny &rarr;</button>
-  </div>
-  <p>Zadania z terminem, ułożone w dniach miesiąca. Nowe zadania i terminy dodajesz w zakładce <a href="/tasks/">Zadania</a>.
-    Kliknij zadanie, aby zobaczyć szczegóły.</p>
-  <p>
-    <span class="badge bg-primary">do zrobienia lub w trakcie</span>
-    <span class="badge bg-danger">po terminie</span>
-    <span class="badge bg-success">wykonane</span>
+  <header class="page-head">
+    <div>
+      <h1 id="month">Kalendarz</h1>
+      <p>Zadania w dniach ich terminów. Nowe zadania i terminy dodajesz w zakładce <a href="/tasks/">Zadania</a>.</p>
+    </div>
+    <div class="btn-group" role="group" aria-label="Zmiana miesiąca">
+      <button id="prev" type="button" class="btn btn-soft"><i class="bi bi-chevron-left" aria-hidden="true"></i> Poprzedni</button>
+      <button id="next" type="button" class="btn btn-soft">Następny <i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+    </div>
+  </header>
+
+  <p class="legend">
+    <span class="event">do zrobienia lub w trakcie</span>
+    <span class="event overdue">po terminie</span>
+    <span class="event done">wykonane</span>
+    <span class="text-muted">Kwadrat przy nazwie to kolor przedmiotu.</span>
   </p>
-  <div class="table-responsive">
-    <table class="table table-bordered bg-white" style="table-layout: fixed; min-width: 800px">
-      <thead><tr><th>Pon</th><th>Wt</th><th>Śr</th><th>Czw</th><th>Pt</th><th>Sob</th><th>Ndz</th></tr></thead>
-      <tbody id="days"></tbody>
-    </table>
-  </div>
+
+  <p id="no-tasks" class="d-none">W tym miesiącu nie masz zadań z terminem.</p>
+  <table class="calendar">
+    <thead><tr><th>Pon</th><th>Wt</th><th>Śr</th><th>Czw</th><th>Pt</th><th>Sob</th><th>Ndz</th></tr></thead>
+    <tbody id="days"></tbody>
+  </table>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/calendar.js' %}?v=3"></script>
+  <script src="{% static 'js/calendar.js' %}?v=4"></script>
 {% endblock %}

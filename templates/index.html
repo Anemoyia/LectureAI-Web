@@ -1,69 +1,98 @@
 {% extends "base.html" %}
+{% load static %}
+
+{% block page %}
+  {% if user.is_authenticated %}
+    {{ block.super }}
+  {% else %}
+    <main>
+      <section class="hero board">
+        <div class="hero-content">
+          <div>
+            <h1>Organizuj naukę z&nbsp;SmartStudy</h1>
+            <p>Zadania, terminy i czas nauki w jednym miejscu. Zobacz, co masz do zrobienia, włącz stoper i sprawdź, jak ci idzie.</p>
+            <a class="btn btn-accent btn-lg" href="/login/">Zaloguj się albo załóż konto</a>
+          </div>
+          <img src="{% static 'img/notebook.svg' %}" alt="" width="600" height="460">
+        </div>
+      </section>
+      <section class="features">
+        <div>
+          <i class="bi bi-check2-square" aria-hidden="true"></i>
+          <h2>Zadania i terminy</h2>
+          <p>Lista ułożona według pilności, filtry i kalendarz miesiąca.</p>
+        </div>
+        <div>
+          <i class="bi bi-stopwatch" aria-hidden="true"></i>
+          <h2>Czas nauki i cele</h2>
+          <p>Stoper z pauzą oraz cele tygodniowe i miesięczne, które liczą się same.</p>
+        </div>
+        <div>
+          <i class="bi bi-graph-up-arrow" aria-hidden="true"></i>
+          <h2>Wykresy i analizy</h2>
+          <p>Raport postępów, najlepsze pory nauki i szacowany czas nowego zadania.</p>
+        </div>
+      </section>
+    </main>
+  {% endif %}
+{% endblock %}
 
 {% block content %}
-  <h1>Organizuj naukę z SmartStudy</h1>
-  <p class="lead">Przedmioty, zadania i terminy w jednym miejscu.</p>
-  {% if not user.is_authenticated %}
-    <p><a class="btn btn-primary" href="/login/">Zaloguj się albo załóż konto</a></p>
-  {% endif %}
-  <div class="row g-3">
-    <div class="col-sm-6 col-lg-3">
-      <div class="card h-100"><div class="card-body">
-        <h5 class="card-title">Przedmioty</h5>
-        <p class="card-text text-muted">Twoje przedmioty i ich kolory.</p>
-        <a href="/subjects/" class="stretched-link">Otwórz</a>
-      </div></div>
+  <header class="page-head">
+    <div>
+      <h1>Cześć, {{ user.username }}</h1>
+      <p id="date"></p>
     </div>
-    <div class="col-sm-6 col-lg-3">
-      <div class="card h-100"><div class="card-body">
-        <h5 class="card-title">Zadania</h5>
-        <p class="card-text text-muted">Terminy, priorytety, statusy i filtry.</p>
-        <a href="/tasks/" class="stretched-link">Otwórz</a>
-      </div></div>
+  </header>
+
+  <section id="first-steps" class="board panel first-steps d-none">
+    <div>
+      <h2>Jak zacząć</h2>
+      <ol class="steps">
+        <li><a href="/subjects/">Dodaj przedmioty</a>, których się uczysz.</li>
+        <li><a href="/tasks/">Wpisz zadania</a> z terminami, np. kolokwium albo projekt.</li>
+        <li>Gdy siadasz do nauki, <a href="/sessions/">włącz stoper</a>.</li>
+        <li><a href="/goals/">Ustaw cel</a>, np. 10 godzin w tygodniu.</li>
+        <li>Po kilku dniach sprawdź <a href="/dashboard/">dashboard</a> i <a href="/analytics/">analizy</a>.</li>
+      </ol>
+      <a id="next-step" class="btn btn-accent" href="/subjects/">Dodaj pierwszy przedmiot</a>
     </div>
-    <div class="col-sm-6 col-lg-3">
-      <div class="card h-100"><div class="card-body">
-        <h5 class="card-title">Czas nauki</h5>
-        <p class="card-text text-muted">Włącz stoper i zapisuj sesje.</p>
-        <a href="/sessions/" class="stretched-link">Otwórz</a>
-      </div></div>
+    <img src="{% static 'img/notebook.svg' %}" alt="" width="600" height="460">
+  </section>
+
+  <div id="overview" class="row g-4 d-none">
+    <div class="col-xl-6">
+      <section class="board panel h-100">
+        <h2>Nauka w ostatnich 7 dniach</h2>
+        <p id="week-total" class="figure"></p>
+        <p class="mt-2 mb-0">Liczby nad słupkami to minuty nauki.</p>
+        <div id="week" class="week"></div>
+        <a class="btn btn-accent" href="/sessions/"><i class="bi bi-play-fill" aria-hidden="true"></i> Włącz stoper</a>
+      </section>
     </div>
-    <div class="col-sm-6 col-lg-3">
-      <div class="card h-100"><div class="card-body">
-        <h5 class="card-title">Cele</h5>
-        <p class="card-text text-muted">Cele tygodniowe i miesięczne z paskiem postępu.</p>
-        <a href="/goals/" class="stretched-link">Otwórz</a>
-      </div></div>
+    <div class="col-xl-6">
+      <section class="card h-100">
+        <div class="card-body">
+          <h2>Najbliższe zadania</h2>
+          <ul id="next-tasks" class="task-list"></ul>
+          <a href="/tasks/">Wszystkie zadania</a>
+        </div>
+      </section>
     </div>
-    <div class="col-sm-6 col-lg-3">
-      <div class="card h-100"><div class="card-body">
-        <h5 class="card-title">Kalendarz</h5>
-        <p class="card-text text-muted">Zadania w dniach ich terminów.</p>
-        <a href="/calendar/" class="stretched-link">Otwórz</a>
-      </div></div>
-    </div>
-    <div class="col-sm-6 col-lg-3">
-      <div class="card h-100"><div class="card-body">
-        <h5 class="card-title">Dashboard</h5>
-        <p class="card-text text-muted">Raport postępów i wykresy.</p>
-        <a href="/dashboard/" class="stretched-link">Otwórz</a>
-      </div></div>
-    </div>
-    <div class="col-sm-6 col-lg-3">
-      <div class="card h-100"><div class="card-body">
-        <h5 class="card-title">Analizy</h5>
-        <p class="card-text text-muted">Szacowanie czasu i najlepsze pory nauki.</p>
-        <a href="/analytics/" class="stretched-link">Otwórz</a>
-      </div></div>
+    <div class="col-12">
+      <section class="card">
+        <div class="card-body">
+          <h2>Bieżące cele</h2>
+          <div id="goals" class="goal-rings"></div>
+          <a href="/goals/">Wszystkie cele</a>
+        </div>
+      </section>
     </div>
   </div>
+{% endblock %}
 
-  <h2 class="h4 mt-4">Jak zacząć</h2>
-  <ol class="list-group list-group-numbered">
-    <li class="list-group-item">Dodaj swoje <a href="/subjects/">przedmioty</a>.</li>
-    <li class="list-group-item">Wpisz <a href="/tasks/">zadania</a> z terminami, np. kolokwium albo projekt.</li>
-    <li class="list-group-item">Gdy siadasz do nauki, włącz <a href="/sessions/">stoper</a>.</li>
-    <li class="list-group-item">Ustaw <a href="/goals/">cel</a>, np. 10 godzin w tygodniu.</li>
-    <li class="list-group-item">Po kilku dniach sprawdź <a href="/dashboard/">dashboard</a> i <a href="/analytics/">analizy</a>.</li>
-  </ol>
+{% block scripts %}
+  {% if user.is_authenticated %}
+    <script src="{% static 'js/home.js' %}?v=4"></script>
+  {% endif %}
 {% endblock %}
