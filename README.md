@@ -26,7 +26,7 @@ Pomaga studentowi planować naukę, pilnować terminów i śledzić postępy.
 | 3 | Podstawowe funkcjonalności | gotowy | [funkcjonalności](docs/etap3/funkcjonalnosci.md) |
 | 4 | Frontend i integracja | gotowy | [opis frontendu](docs/etap4/frontend.md) |
 | 5 | Rozszerzenia, dashboard, Data Science | gotowy | [rozszerzenia i Data Science](docs/etap5/rozszerzenia.md) |
-| 6 | Poprawki i prezentacja | w trakcie | |
+| 6 | Poprawki i prezentacja | gotowy | ten plik (uruchomienie i funkcje) |
 
 ## Uruchomienie (Windows, PowerShell)
 

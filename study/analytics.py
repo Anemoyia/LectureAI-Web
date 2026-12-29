@@ -82,7 +82,6 @@ def productivity(request):
     sessions = sessions_frame(request.user)
     tasks = done_tasks_frame(request.user)
 
-    # Ostatnie 8 tygodni, każdy zaczyna się w poniedziałek
     today = pd.Timestamp(timezone.localdate())
     monday = today - pd.Timedelta(days=today.weekday())
     weeks = []
@@ -183,7 +182,6 @@ def estimate(request):
         result["error_user"] = round(float((with_estimate.estimated - with_estimate.actual).abs().mean()))
 
     if len(history) >= MIN_TASKS_FOR_MODEL:
-        # Walidacja krzyżowa: każde zadanie przewidujemy modelem, który go nie widział
         folds = KFold(n_splits=5, shuffle=True, random_state=1)
         predicted = cross_val_predict(build_model(), history[FEATURES], history.actual, cv=folds)
         median_predicted = pd.Series(index=history.index, dtype=float)
@@ -196,7 +194,6 @@ def estimate(request):
         result["error_model"] = round(float(abs(history.actual - predicted).mean()))
         result["error_median"] = round(float((history.actual - median_predicted).abs().mean()))
 
-        # Modelu używamy tylko wtedy, gdy myli się mniej niż zwykła mediana
         if result["error_model"] < result["error_median"]:
             model = build_model().fit(history[FEATURES], history.actual)
             new_task = pd.DataFrame([{

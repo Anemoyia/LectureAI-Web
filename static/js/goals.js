@@ -3,6 +3,40 @@ const list = document.getElementById("goal-list");
 const message = document.getElementById("message");
  
 let subjectNames = {};
+let editingId = null;
+
+const submitButton = form.querySelector("button");
+const cancelButton = document.createElement("button");
+cancelButton.type = "button";
+cancelButton.className = "btn btn-link d-none";
+cancelButton.textContent = "Anuluj edycję";
+cancelButton.addEventListener("click", resetForm);
+submitButton.after(cancelButton);
+
+function resetForm() {
+  editingId = null;
+  form.reset();
+  form.elements.start_date.value = today();
+  submitButton.textContent = "Dodaj cel";
+  cancelButton.classList.add("d-none");
+  updateForm();
+}
+
+function editGoal(goal) {
+  editingId = goal.id;
+  form.elements.goal_type.value = goal.goal_type;
+  form.elements.target_value.value = goal.goal_type === "study_minutes"
+    ? Math.max(1, Math.round(goal.target_value / 60))
+    : goal.target_value;
+  form.elements.period.value = goal.period;
+  form.elements.subject.value = goal.subject ?? "";
+  form.elements.start_date.value = goal.start_date;
+  form.elements.title.value = goal.title;
+  submitButton.textContent = "Zapisz zmiany";
+  cancelButton.classList.remove("d-none");
+  updateForm();
+  window.scrollTo(0, 0);
+}
  
 function showMessage(text, type) {
   message.textContent = text;
@@ -87,7 +121,6 @@ async function loadGoals() {
     const progress = (await api(`/api/goals/${goal.id}/progress/`)).data;
     goals.push({ goal, progress });
   }
-  // Najnowsze na górze.
   goals.sort((a, b) => b.goal.start_date.localeCompare(a.goal.start_date));
 
   const cards = goals.map(({ goal, progress }) => {
@@ -108,8 +141,12 @@ async function loadGoals() {
     remove.addEventListener("click", async () => {
       if (!confirm(`Usunąć cel "${goal.title}"?`)) return;
       await api(`/api/goals/${goal.id}/`, "DELETE");
+      if (editingId === goal.id) resetForm();
       loadGoals();
     });
+
+    const edit = element("button", "btn btn-sm btn-outline-primary me-2", "Edytuj");
+    edit.addEventListener("click", () => editGoal(goal));
 
     const link = element("a", "btn btn-sm btn-outline-primary",
       goal.goal_type === "tasks_done" ? "Przejdź do zadań" : "Włącz stoper");
@@ -121,6 +158,7 @@ async function loadGoals() {
       element("p", "mb-1", describe(goal, progress)),
       bar,
       element("p", "mb-2", hint),
+      edit,
       remove
     );
     if (label === "W trakcie") body.append(link);
@@ -139,16 +177,16 @@ form.addEventListener("submit", async (event) => {
   data.title = data.title.trim() || autoTitle(data);
   data.subject = data.subject || null;
   if (data.goal_type === "study_minutes") data.target_value = data.target_value * 60;
-  const result = await api("/api/goals/", "POST", data);
+  const result = editingId
+    ? await api(`/api/goals/${editingId}/`, "PATCH", data)
+    : await api("/api/goals/", "POST", data);
   if (result.ok) {
-    showMessage("Dodano cel.", "success");
-    form.reset();
-    form.elements.start_date.value = today();
-    updateForm();
+    showMessage(editingId ? "Zapisano zmiany." : "Dodano cel.", "success");
+    resetForm();
     loadGoals();
   } else {
     showMessage(errorText(result.data), "danger");
   }
 });
- 
+
 loadSubjects().then((loggedIn) => loggedIn && loadGoals());
