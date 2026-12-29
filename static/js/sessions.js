@@ -4,6 +4,8 @@ const message = document.getElementById("message");
  
 let subjectNames = {};
 let tasks = [];
+let showAll = false;
+const showAllButton = document.getElementById("show-all");
  
 function showMessage(text, type) {
   message.textContent = text;
@@ -17,7 +19,7 @@ function button(label, style, onClick) {
   element.addEventListener("click", onClick);
   return element;
 }
-
+ 
 function toLocalInput(value) {
   const date = new Date(value);
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
@@ -26,15 +28,48 @@ function toLocalInput(value) {
  
 const timerSubject = document.getElementById("timer-subject");
 const timerTask = document.getElementById("timer-task");
+ 
+function taskLabel(task, withSubject) {
+  let label = task.title;
+  if (withSubject) label += ` · ${subjectNames[task.subject]}`;
+  if (task.due_date) {
+    label += ` (termin ${new Date(task.due_date).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit" })})`;
+  }
+  return label;
+}
+ 
+function addGroup(select, label, items, withSubject) {
+  if (!items.length) return;
+  const group = document.createElement("optgroup");
+  group.label = label;
+  for (const task of items) group.append(new Option(taskLabel(task, withSubject), task.id));
+  select.append(group);
+}
 
 function fillTasks(subjectSelect = form.elements.subject, taskSelect = form.elements.task) {
   const subject = subjectSelect.value;
+  const time = (value) => (value ? new Date(value).getTime() : Infinity);
+  const matching = tasks.filter((task) => !subject || String(task.subject) === subject);
+  const open = matching
+    .filter((task) => task.status !== "done")
+    .sort((a, b) => time(a.due_date) - time(b.due_date));
   taskSelect.replaceChildren(new Option("Bez zadania", ""));
-  for (const task of tasks) {
-    if (!subject || String(task.subject) === subject) {
-      taskSelect.add(new Option(task.title, task.id));
-    }
+  addGroup(taskSelect, "Do zrobienia (najbliższy termin na górze)", open, !subject);
+  if (taskSelect !== timerTask) {
+    const done = matching
+      .filter((task) => task.status === "done")
+      .sort((a, b) => time(b.due_date) - time(a.due_date));
+    addGroup(taskSelect, "Wykonane (najnowsze na górze)", done, !subject);
   }
+}
+ 
+
+function pickSubject(subjectSelect, taskSelect) {
+  const task = tasks.find((t) => String(t.id) === taskSelect.value);
+  if (!task) return;
+  subjectSelect.value = task.subject;
+  fillTasks(subjectSelect, taskSelect);
+  taskSelect.value = task.id;
 }
  
 async function loadOptions() {
@@ -70,7 +105,9 @@ async function loadSessions() {
     `Łącznie: ${Math.floor(total / 60)} godz. ${total % 60} min`;
  
   list.replaceChildren();
-  for (const session of sessions) {
+  showAllButton.classList.toggle("d-none", sessions.length <= 15);
+  showAllButton.textContent = showAll ? "Pokaż tylko ostatnie 15" : `Pokaż wszystkie (${sessions.length})`;
+  for (const session of showAll ? sessions : sessions.slice(0, 15)) {
     const row = list.insertRow();
     row.insertCell().textContent = new Date(session.started_at).toLocaleString("pl-PL");
     row.insertCell().textContent = session.duration_minutes;
@@ -104,7 +141,7 @@ async function remove(session) {
   if (!result.ok) showMessage("Nie udało się usunąć.", "danger");
   loadSessions();
 }
-
+ 
 let tick = null;
  
 function showTimer() {
@@ -171,6 +208,12 @@ document.getElementById("timer-cancel").addEventListener("click", () => {
  
 timerSubject.addEventListener("change", () => fillTasks(timerSubject, timerTask));
 form.elements.subject.addEventListener("change", () => fillTasks());
+timerTask.addEventListener("change", () => pickSubject(timerSubject, timerTask));
+form.elements.task.addEventListener("change", () => pickSubject(form.elements.subject, form.elements.task));
+showAllButton.addEventListener("click", () => {
+  showAll = !showAll;
+  loadSessions();
+});
  
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -194,4 +237,3 @@ form.addEventListener("submit", async (event) => {
 });
  
 loadOptions().then((loggedIn) => loggedIn && loadSessions());
- 

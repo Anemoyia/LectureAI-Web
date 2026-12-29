@@ -3,6 +3,8 @@
 
 {% block content %}
   <h1>Czas nauki</h1>
+  <p>Tu mierzysz, ile się uczysz. Wybierz przedmiot (i ewentualnie zadanie), kliknij <strong>Start nauki</strong>,
+    a po skończeniu <strong>Zakończ i zapisz</strong>. Ten czas liczy się potem w celach, dashboardzie i analizach.</p>
   <p id="total" class="text-muted"></p>
   <div id="message" class="alert d-none"></div>
 
@@ -34,12 +36,14 @@
     </form>
   </details>
 
+  <h2 class="h5">Historia nauki</h2>
   <table class="table bg-white">
     <thead><tr><th>Początek</th><th>Minuty</th><th>Przedmiot</th><th>Zadanie</th><th>Notatki</th><th></th></tr></thead>
     <tbody id="session-list"></tbody>
   </table>
+  <button id="show-all" type="button" class="btn btn-link d-none"></button>
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/sessions.js' %}"></script>
+  <script src="{% static 'js/sessions.js' %}?v=2"></script>
 {% endblock %}

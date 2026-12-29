@@ -129,4 +129,3 @@ filters.addEventListener("input", loadTasks);
 filters.addEventListener("submit", (event) => event.preventDefault());
  
 loadSubjects().then((loggedIn) => loggedIn && loadTasks());
- 

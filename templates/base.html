@@ -9,26 +9,34 @@
 </head>
 <body class="bg-light">
   {% csrf_token %}
-  <nav class="navbar navbar-dark bg-primary">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
     <div class="container">
       <a class="navbar-brand" href="/">SmartStudy</a>
-      <a class="nav-link text-white ms-3" href="/subjects/">Przedmioty</a>
-      <a class="nav-link text-white ms-3" href="/tasks/">Zadania</a>
-      <a class="nav-link text-white ms-3" href="/sessions/">Czas nauki</a>
-      <a class="nav-link text-white ms-3" href="/goals/">Cele</a>
-      <a class="nav-link text-white ms-3" href="/calendar/">Kalendarz</a>
-      <a class="nav-link text-white ms-3" href="/dashboard/">Dashboard</a>
-      <a class="nav-link text-white me-auto ms-3" href="/analytics/">Analizy</a>
-      <div class="d-flex align-items-center gap-2 text-white">
-        <span id="nav-user"></span>
-        <a id="nav-login" class="btn btn-light btn-sm d-none" href="/login/">Zaloguj się</a>
-        <button id="nav-logout" class="btn btn-outline-light btn-sm d-none">Wyloguj</button>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="menu">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link{% if request.path|slice:":10" == "/subjects/" %} active fw-bold{% endif %}" href="/subjects/">Przedmioty</a></li>
+          <li class="nav-item"><a class="nav-link{% if request.path|slice:":7" == "/tasks/" %} active fw-bold{% endif %}" href="/tasks/">Zadania</a></li>
+          <li class="nav-item"><a class="nav-link{% if request.path|slice:":10" == "/sessions/" %} active fw-bold{% endif %}" href="/sessions/">Czas nauki</a></li>
+          <li class="nav-item"><a class="nav-link{% if request.path|slice:":7" == "/goals/" %} active fw-bold{% endif %}" href="/goals/">Cele</a></li>
+          <li class="nav-item"><a class="nav-link{% if request.path|slice:":10" == "/calendar/" %} active fw-bold{% endif %}" href="/calendar/">Kalendarz</a></li>
+          <li class="nav-item"><a class="nav-link{% if request.path|slice:":11" == "/dashboard/" %} active fw-bold{% endif %}" href="/dashboard/">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link{% if request.path|slice:":11" == "/analytics/" %} active fw-bold{% endif %}" href="/analytics/">Analizy</a></li>
+        </ul>
+        <div class="d-flex align-items-center gap-2 text-white">
+          <span id="nav-user"></span>
+          <a id="nav-login" class="btn btn-light btn-sm d-none" href="/login/">Zaloguj się</a>
+          <button id="nav-logout" class="btn btn-outline-light btn-sm d-none">Wyloguj</button>
+        </div>
       </div>
     </div>
   </nav>
   <main class="container py-4">
     {% block content %}{% endblock %}
   </main>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="{% static 'js/api.js' %}"></script>
   {% block scripts %}{% endblock %}
 </body>

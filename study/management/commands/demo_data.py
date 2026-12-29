@@ -18,7 +18,6 @@ from study.models import Goal, StudySession, Subject, Task
 
 MARK = "[demo]"
 
-# przedmiot: (kolor, lista zadań: tytuł i opis)
 SUBJECTS = {
     "Matematyka": ("#0d6efd", [
         ("Całki oznaczone", "Zadania 1-15 z listy, pola pod wykresami"),
@@ -72,7 +71,7 @@ class Command(BaseCommand):
         parser.add_argument("username")
         parser.add_argument("--usun", action="store_true", help="usuń dane przykładowe")
 
-    @transaction.atomic  # albo zapisze się wszystko, albo nic
+    @transaction.atomic
     def handle(self, *args, **options):
         user = User.objects.filter(username=options["username"]).first()
         if user is None:
@@ -84,7 +83,7 @@ class Command(BaseCommand):
             self.stdout.write("Usunięto dane przykładowe.")
             return
 
-        random.seed(1)  # za każdym razem takie same dane
+        random.seed(1)
         today = timezone.localdate()
 
         def moment(days, hour):
@@ -102,7 +101,6 @@ class Command(BaseCommand):
             )
 
         for name, (color, topics) in SUBJECTS.items():
-            # filter().first(): działa też, gdy masz dwa przedmioty o tej samej nazwie
             subject = Subject.objects.filter(owner=user, name=name).first()
             if subject is None:
                 subject = Subject.objects.create(
@@ -122,13 +120,12 @@ class Command(BaseCommand):
                     completed_at=completed,
                 )
 
-            # Historia: zadania wykonane w ostatnich 90 dniach, każde z 1-2 sesjami
             for number in range(20):
                 title, text = topics[number % len(topics)]
                 day = -random.randint(1, 90)
                 hour = random.choice([8, 10, 12, 16, 18, 19, 20])
                 minutes = random.randint(25, 100)
-                if hour >= 18:  # wieczorem uczymy się trochę dłużej
+                if hour >= 18:
                     minutes += 30
                 task = create_task(
                     f"{title} (część {number // len(topics) + 1})",
@@ -139,21 +136,21 @@ class Command(BaseCommand):
                     completed=moment(day, hour) + timedelta(minutes=minutes),
                 )
                 study(subject, task, day, hour, minutes)
-                if random.random() < 0.4:  # czasem była też sesja dzień wcześniej
+                if random.random() < 0.4:
                     study(subject, task, day - 1, 17, random.randint(20, 60))
 
-            # Plany: od zaległych po przyszłe (widoczne w kalendarzu)
+            used = {}
             for days in [-6, -2, 0, 2, 5, 8, 12, 17, 24, 33, 45]:
                 title, text = random.choice(topics)
+                used[title] = used.get(title, 0) + 1
                 create_task(
-                    f"{title}: powtórka",
+                    f"{title}: powtórka {used[title]}",
                     text,
                     moment(days + random.randint(0, 1), random.choice([10, 12, 14, 18])),
                     "in_progress" if days in (0, 2) else "todo",
                     random.randint(30, 150),
                 )
 
-        # Kilka krótkich sesji z ostatnich dni, żeby wykresy nie miały dziur
         subjects = list(Subject.objects.filter(owner=user, name__in=SUBJECTS))
         for day in range(1, 15):
             study(random.choice(subjects), None, -day, random.choice([9, 15, 21]), random.randint(20, 75))
@@ -177,7 +174,6 @@ class Command(BaseCommand):
         StudySession.objects.filter(owner=user, notes__endswith=MARK).delete()
         Task.objects.filter(owner=user, description__endswith=MARK).delete()
         Goal.objects.filter(owner=user, title__endswith=MARK).delete()
-        # Przedmiot usuwamy tylko wtedy, gdy nie ma w nim twoich własnych danych
         for subject in Subject.objects.filter(owner=user, description__endswith=MARK):
             if not subject.tasks.exists() and not subject.study_sessions.exists() and not subject.goals.exists():
                 subject.delete()

@@ -3,29 +3,35 @@
 
 {% block content %}
   <h1>Cele</h1>
+  <p>Cel to plan, który sobie stawiasz, np. „10 godzin nauki w tym tygodniu”.
+    <strong>Postęp liczy się sam:</strong></p>
+  <ul>
+    <li>godziny biorą się z zakładki <a href="/sessions/">Czas nauki</a>,</li>
+    <li>zadania liczą się, gdy w zakładce <a href="/tasks/">Zadania</a> ustawisz im status „Wykonane”.</li>
+  </ul>
   <div id="message" class="alert d-none"></div>
 
   <div class="card mb-4">
     <div class="card-body">
       <h5 class="card-title">Nowy cel</h5>
       <form id="goal-form" class="row g-2">
-        <div class="col-md-4"><label class="form-label">Nazwa</label><input class="form-control" name="title" placeholder="np. Matma przed kolokwium" required></div>
-        <div class="col-md-4"><label class="form-label">Co liczymy</label>
+        <div class="col-md-3"><label class="form-label">Chcę</label>
           <select class="form-select" name="goal_type">
-            <option value="study_minutes">Godziny nauki</option>
-            <option value="tasks_done">Wykonane zadania</option>
+            <option value="study_minutes">uczyć się</option>
+            <option value="tasks_done">wykonać zadania</option>
           </select>
         </div>
-        <div class="col-md-4"><label class="form-label" id="target-label">Ile godzin</label><input class="form-control" type="number" name="target_value" min="1" step="1" required></div>
-        <div class="col-md-4"><label class="form-label">Okres</label>
+        <div class="col-md-2"><label class="form-label" id="target-label">Ile godzin</label><input class="form-control" type="number" name="target_value" min="1" step="1" value="10" required></div>
+        <div class="col-md-3"><label class="form-label">W ciągu</label>
           <select class="form-select" name="period">
-            <option value="weekly">Tydzień (7 dni)</option>
-            <option value="monthly">Miesiąc</option>
+            <option value="weekly">tygodnia</option>
+            <option value="monthly">miesiąca</option>
           </select>
         </div>
-        <div class="col-md-4"><label class="form-label">Od dnia</label><input class="form-control" type="date" name="start_date" required></div>
-        <div class="col-md-4"><label class="form-label">Przedmiot</label><select class="form-select" name="subject"></select></div>
-        <div class="col-12"><button class="btn btn-primary">Dodaj cel</button></div>
+        <div class="col-md-4"><label class="form-label">Z przedmiotu</label><select class="form-select" name="subject"></select></div>
+        <div class="col-md-3"><label class="form-label">Licząc od dnia</label><input class="form-control" type="date" name="start_date" required></div>
+        <div class="col-md-9"><label class="form-label">Własna nazwa (nieobowiązkowa)</label><input class="form-control" name="title"></div>
+        <div class="col-12"><p id="preview" class="mb-2 fw-semibold"></p><button class="btn btn-primary">Dodaj cel</button></div>
       </form>
     </div>
   </div>
@@ -34,5 +40,5 @@
 {% endblock %}
 
 {% block scripts %}
-  <script src="{% static 'js/goals.js' %}"></script>
+  <script src="{% static 'js/goals.js' %}?v=2"></script>
 {% endblock %}

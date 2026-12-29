@@ -6,7 +6,7 @@ function showMessage(text, type) {
 }
  
 document.getElementById("login-form").addEventListener("submit", async (event) => {
-  event.preventDefault(); // nie przeładowuj strony
+  event.preventDefault();
   const data = Object.fromEntries(new FormData(event.target));
   const result = await api("/api/auth/login/", "POST", data);
   if (result.ok) {
