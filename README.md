@@ -3,7 +3,7 @@
 Aplikacja webowa do organizacji nauki i zarządzania zadaniami (temat 2).
 Pomaga studentowi planować naukę, pilnować terminów i śledzić postępy.
 
-**Technologie:** Django, Django REST Framework, SQLite, drf-spectacular (Swagger UI), HTML, Bootstrap.
+**Technologie:** Django, Django REST Framework, SQLite, drf-spectacular (Swagger UI), HTML, Bootstrap, JavaScript, Chart.js, pandas, scikit-learn.
 
 ## Funkcje
 
@@ -11,7 +11,10 @@ Pomaga studentowi planować naukę, pilnować terminów i śledzić postępy.
 - przedmioty i przypisane do nich zadania (dodawanie, edycja, usuwanie)
 - termin, priorytet i status zadania
 - filtrowanie zadań oraz podsumowanie: wykonane, niewykonane, przeterminowane
-- sesje nauki oraz cele tygodniowe i miesięczne
+- mierzenie czasu nauki stoperem lub wpisem ręcznym
+- cele tygodniowe i miesięczne z automatycznie liczonym postępem
+- kalendarz terminów, dashboard z wykresami i raport postępów
+- analizy danych: szacowanie czasu zadania, najlepsze pory nauki, produktywność
 - każdy użytkownik widzi tylko swoje dane
 
 ## Etapy projektu
@@ -22,13 +25,19 @@ Pomaga studentowi planować naukę, pilnować terminów i śledzić postępy.
 | 2 | Backend i baza danych | gotowy | [działające endpointy API](docs/etap2/endpointy.md) |
 | 3 | Podstawowe funkcjonalności | gotowy | [funkcjonalności](docs/etap3/funkcjonalnosci.md) |
 | 4 | Frontend i integracja | gotowy | [opis frontendu](docs/etap4/frontend.md) |
-| 5 | Rozszerzenia, dashboard, Data Science | planowany | |
-| 6 | Poprawki i prezentacja | planowany | |
+| 5 | Rozszerzenia, dashboard, Data Science | gotowy | [rozszerzenia i Data Science](docs/etap5/rozszerzenia.md) |
+| 6 | Poprawki i prezentacja | w trakcie | |
 
-## Uruchomienie (Windows)
+## Uruchomienie (Windows, PowerShell)
+
+Potrzebne: Python 3.12 lub nowszy i Git. Internet jest potrzebny także podczas
+działania, bo Bootstrap i Chart.js ładują się z sieci (CDN).
 
 ```powershell
-py -3.12 -m venv .venv
+git clone https://github.com/Anemoyia/LectureAI-Web.git
+cd LectureAI-Web
+py -m venv .venv
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python manage.py migrate
@@ -36,13 +45,34 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
+Otwórz http://127.0.0.1:8000/ i zaloguj się utworzonym kontem.
+
+### Dane przykładowe (opcjonalnie)
+
+W drugim oknie (z aktywnym `.venv`) albo przed `runserver`:
+
+```powershell
+python manage.py demo_data LOGIN          # dodaje przedmioty, zadania, sesje i cele
+python manage.py demo_data LOGIN --usun   # usuwa tylko dane przykładowe
+```
+
+`LOGIN` to nazwa użytkownika z `createsuperuser`.
+
+### Przydatne adresy
+
 | Adres | Co tam jest |
 |---|---|
 | http://127.0.0.1:8000/ | strona startowa |
 | http://127.0.0.1:8000/api/docs/ | dokumentacja API (Swagger UI) |
 | http://127.0.0.1:8000/admin/ | panel administratora |
 
+W Swaggerze większość endpointów wymaga zalogowania: najpierw zaloguj się na
+stronie aplikacji w tej samej przeglądarce.
+
 Testy: `python manage.py test`
+
+Projekt działa w trybie deweloperskim (`DEBUG = True`, klucz w `settings.py`).
+Przed wystawieniem go w internecie trzeba to zmienić.
 
 ## Struktura
 
@@ -50,4 +80,5 @@ Testy: `python manage.py test`
 - `accounts/` – rejestracja i logowanie
 - `study/` – przedmioty, zadania, sesje nauki, cele i ich API
 - `templates/` – strony HTML
+- `static/js/` – skrypty stron (komunikacja z API)
 - `docs/` – dokumentacja etapów
